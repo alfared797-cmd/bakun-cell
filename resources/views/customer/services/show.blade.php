@@ -1,0 +1,228 @@
+<x-customer-layout title="Detail Perbaikan">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+        
+        <!-- Main Service Detail -->
+        <div class="lg:col-span-2 space-y-10">
+            <!-- Header Card -->
+            <div class="bg-white rounded-[40px] shadow-sm border border-gray-100 overflow-hidden">
+                <div class="p-8 md:p-12">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
+                        <div class="flex items-center">
+                            <div class="w-20 h-20 bg-blue-50 text-blue-600 rounded-[28px] flex items-center justify-center text-4xl shadow-inner mr-6">
+                                <i class="fa-solid fa-mobile-screen-button"></i>
+                            </div>
+                            <div>
+                                <span class="text-[10px] font-black uppercase text-blue-500 tracking-widest bg-blue-50 px-3 py-1 rounded-full mb-2 inline-block">Order #{{ $service->no_referensi }}</span>
+                                <h2 class="text-3xl font-black text-[#14325a]">{{ $service->jenis_perangkat }}</h2>
+                            </div>
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <span class="text-[11px] font-black uppercase text-gray-400 tracking-[0.2em] mb-2 px-1">Current Status</span>
+                            <span class="px-6 py-2 rounded-2xl text-[12px] font-black uppercase tracking-widest border
+                                @if($service->status == 'pending') bg-orange-50 text-orange-600 border-orange-100
+                                @elseif($service->status == 'proses') bg-blue-50 text-blue-600 border-blue-100
+                                @elseif($service->status == 'selesai') bg-emerald-50 text-emerald-600 border-emerald-100
+                                @else bg-red-50 text-red-600 border-red-100 @endif">
+                                {{ $service->status }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 p-8 bg-gray-50/50 rounded-[32px] border border-gray-50">
+                        <div>
+                            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Metode Pengiriman</p>
+                            <p class="font-black text-[#14325a] flex items-center">
+                                <i class="fa-solid {{ $service->metode_pengiriman == 'pickup' ? 'fa-truck-pickup' : 'fa-store' }} mr-2 opacity-30"></i>
+                                {{ ucwords(str_replace('_', ' ', $service->metode_pengiriman)) }}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Estimasi Biaya</p>
+                            <p class="font-black text-[#14325a] text-lg">
+                                @if($service->total_biaya > 0)
+                                    Rp {{ number_format($service->total_biaya, 0, ',', '.') }}
+                                @else
+                                    <span class="text-orange-500 text-sm">Menunggu Cek Admin</span>
+                                @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Diajukan Pada</p>
+                            <p class="font-black text-[#14325a]">{{ $service->created_at->format('d M Y, H:i') }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Estimate Confirmation Logic -->
+            @if($service->status == 'pending' && $service->total_biaya > 0 && $service->persetujuan_biaya == 'pending')
+            <div class="bg-gradient-to-br from-orange-50 to-white rounded-[40px] border-2 border-orange-100 p-10 md:p-14 shadow-xl shadow-orange-500/5 relative overflow-hidden">
+                <div class="absolute right-[-2%] top-[-10%] opacity-5">
+                    <i class="fa-solid fa-file-invoice-dollar text-[200px]"></i>
+                </div>
+                <div class="relative z-10">
+                    <h3 class="text-2xl font-black text-orange-700 mb-4 flex items-center">
+                        <i class="fa-solid fa-circle-exclamation mr-3 animate-pulse"></i> Konfirmasi Estimasi Biaya
+                    </h3>
+                    <p class="text-orange-900/70 font-bold mb-8 leading-relaxed">
+                        Admin telah memberikan estimasi biaya perbaikan sebesar <span class="text-orange-700 font-extrabold text-lg">Rp {{ number_format($service->total_biaya, 0, ',', '.') }}</span>. 
+                        Silakan klik <span class="font-black">Setuju</span> untuk melanjutkan proses perbaikan atau <span class="font-black">Tolak</span> jika Anda keberatan.
+                    </p>
+                    <div class="flex flex-wrap gap-4">
+                        <form action="{{ route('customer.services.confirm', $service->id) }}" method="POST" class="inline">
+                            @csrf
+                            <input type="hidden" name="decision" value="setuju">
+                            <button class="bg-orange-500 text-white px-10 py-4 rounded-2xl font-black text-sm hover:bg-orange-600 hover:shadow-lg transition-all uppercase tracking-widest">Setujui & Proses</button>
+                        </form>
+                        <form action="{{ route('customer.services.confirm', $service->id) }}" method="POST" class="inline">
+                            @csrf
+                            <input type="hidden" name="decision" value="tolak">
+                            <button class="bg-white text-orange-600 border border-orange-200 px-10 py-4 rounded-2xl font-black text-sm hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-all uppercase tracking-widest">Tolak Perbaikan</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            @endif
+
+            <!-- Description Card -->
+            <div class="bg-white rounded-[40px] shadow-sm border border-gray-100 p-10 md:p-14">
+                <div class="space-y-10">
+                    <div>
+                        <h4 class="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-4 flex items-center">
+                            <i class="fa-solid fa-comment-dots mr-2 text-blue-500"></i> Keluhan Utama
+                        </h4>
+                        <p class="text-gray-700 font-bold text-lg italic leading-relaxed">"{{ $service->keluhan_utama }}"</p>
+                    </div>
+
+                    @if($service->deskripsi_perbaikan)
+                    <div>
+                        <h4 class="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-4 flex items-center">
+                            <i class="fa-solid fa-screwdriver-wrench mr-2 text-gray-400"></i> Catatan Perbaikan Admin/Teknisi
+                        </h4>
+                        <div class="bg-gray-50 p-8 rounded-3xl border border-gray-100 font-medium text-gray-600 leading-relaxed">
+                            {{ $service->deskripsi_perbaikan }}
+                        </div>
+                    </div>
+                    @endif
+
+                    @if($service->status == 'selesai' && !$service->rating)
+                    <div class="pt-8 border-t border-gray-100">
+                        <h4 class="text-lg font-black text-[#14325a] mb-6">Berikan Penilaian Anda</h4>
+                        <form action="{{ route('customer.services.rate', $service->id) }}" method="POST" class="space-y-6">
+                            @csrf
+                            <div class="flex items-center space-x-2 text-3xl" x-data="{ rating: 0 }">
+                                <template x-for="i in 5">
+                                    <button type="button" @click="rating = i; $refs.ratingInput.value = i" 
+                                            class="transition-all hover:scale-125 focus:outline-none"
+                                            :class="i <= rating ? 'text-yellow-400' : 'text-gray-200'">
+                                        <i class="fa-solid fa-star"></i>
+                                    </button>
+                                </template>
+                                <input type="hidden" name="rating" x-ref="ratingInput" required>
+                            </div>
+                            <textarea name="ulasan" placeholder="Ceritakan pengalaman Anda..." 
+                                      class="w-full bg-gray-50 border-gray-100 rounded-2xl px-6 py-4 focus:ring-4 focus:ring-blue-500/10 transition-all font-bold text-sm"></textarea>
+                            <button class="bg-blue-600 text-white px-8 py-3 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-blue-700 transition-all">Kirim Ulasan</button>
+                        </form>
+                    </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Timeline & Info -->
+        <div class="space-y-10">
+            <!-- Journey Progress -->
+            <div class="bg-white rounded-[40px] shadow-sm border border-gray-100 p-10">
+                <h4 class="text-sm font-black text-[#14325a] uppercase tracking-widest mb-8">Service Journey</h4>
+                
+                <div class="relative space-y-8">
+                    <!-- Line -->
+                    <div class="absolute left-6 top-2 bottom-2 w-0.5 bg-gray-100"></div>
+
+                    <!-- Steps -->
+                    <div class="relative flex items-start group">
+                        <div class="z-10 w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg {{ $service->created_at ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-400' }}">
+                            <i class="fa-solid fa-paper-plane text-xs"></i>
+                        </div>
+                        <div class="ml-6 flex-1">
+                            <h5 class="text-sm font-black text-[#14325a] mb-1">Diajukan</h5>
+                            <p class="text-[10px] text-gray-400 font-bold uppercase">{{ $service->created_at->format('d M Y, H:i') }}</p>
+                        </div>
+                    </div>
+
+                    <div class="relative flex items-start group">
+                        <div class="z-10 w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg {{ $service->total_biaya > 0 ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-400' }}">
+                            <i class="fa-solid fa-calculator text-xs"></i>
+                        </div>
+                        <div class="ml-6 flex-1">
+                            <h5 class="text-sm font-black text-[#14325a] mb-1">Estimasi Biaya</h5>
+                            <p class="text-[10px] text-gray-400 font-bold uppercase italic">
+                                @if($service->persetujuan_biaya == 'setuju') Disetujui Pelanggan
+                                @elseif($service->persetujuan_biaya == 'tolak') Ditolak Pelanggan
+                                @elseif($service->total_biaya > 0) Menunggu Persetujuan
+                                @else Menunggu Admin @endif
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="relative flex items-start group">
+                        <div class="z-10 w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg {{ $service->status == 'proses' || $service->status == 'selesai' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-400' }}">
+                            <i class="fa-solid fa-gears text-sm {{ $service->status == 'proses' ? 'animate-spin-slow' : '' }}"></i>
+                        </div>
+                        <div class="ml-6 flex-1">
+                            <h5 class="text-sm font-black text-[#14325a] mb-1">Sedang Dikerjakan</h5>
+                            <p class="text-[10px] text-gray-400 font-bold uppercase italic">
+                                @if($service->status == 'proses') Dalam Pengerjaan
+                                @elseif($service->status == 'selesai') Selesai Dikerjakan
+                                @else Belum Dimulai @endif
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="relative flex items-start group">
+                        <div class="z-10 w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg {{ $service->status == 'selesai' ? 'bg-emerald-500 text-white' : 'bg-gray-100 text-gray-400' }}">
+                            <i class="fa-solid fa-check-double text-xs"></i>
+                        </div>
+                        <div class="ml-6 flex-1">
+                            <h5 class="text-sm font-black text-[#14325a] mb-1">Unit Selesai</h5>
+                            <p class="text-[10px] text-gray-400 font-bold uppercase">
+                                @if($service->tanggal_selesai) {{ $service->tanggal_selesai->format('d M Y') }}
+                                @else Estimasi: - @endif
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technician Card -->
+            @if($service->teknisi)
+            <div class="bg-[#14325a] rounded-[40px] p-10 text-white shadow-2xl shadow-blue-900/40 relative overflow-hidden">
+                <div class="absolute right-[-10%] bottom-[-10%] opacity-10">
+                    <i class="fa-solid fa-user-gear text-9xl"></i>
+                </div>
+                <div class="relative z-10">
+                    <h4 class="text-[10px] font-black text-blue-300 uppercase tracking-widest mb-6">Handled By</h4>
+                    <div class="flex items-center space-x-4 mb-8">
+                        <div class="w-14 h-14 bg-blue-500/30 rounded-2xl flex items-center justify-center font-black text-xl border border-white/10">
+                            {{ substr($service->teknisi->name, 0, 1) }}
+                        </div>
+                        <div>
+                            <p class="font-black text-lg leading-none mb-1">{{ $service->teknisi->name }}</p>
+                            <p class="text-[10px] font-bold text-blue-300 uppercase italic opacity-60">Pro Technician</p>
+                        </div>
+                    </div>
+                    <a href="https://wa.me/{{ $service->teknisi->phone }}" target="_blank" class="w-full bg-white text-[#14325a] py-3.5 rounded-2xl font-black text-xs uppercase tracking-widest text-center block hover:bg-cyan-400 transition-all">
+                        Hubungi via WA
+                    </a>
+                </div>
+            </div>
+            @endif
+        </div>
+    </div>
+
+    <style>
+        .animate-spin-slow { animation: spin 4s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    </style>
+</x-customer-layout>

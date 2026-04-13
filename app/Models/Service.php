@@ -16,12 +16,21 @@ class Service extends Model
         'no_referensi',
         'jenis_perangkat',
         'keluhan_utama',
+        'metode_pengiriman',
+        'alamat_pickup',
+        'latitude',
+        'longitude',
+        'foto_perangkat',
         'deskripsi_perbaikan',
         'status',
         'tanggal_mulai',
         'tanggal_selesai',
         'biaya_jasa',
         'total_biaya',
+        'persetujuan_biaya',
+        'rating',
+        'ulasan',
+        'warranty_id',
     ];
 
     protected $casts = [
@@ -46,6 +55,6 @@ class Service extends Model
 
     public function warranty()
     {
-        return $this->hasOne(Warranty::class);
+        return $this->belongsTo(Warranty::class);
     }
 }
