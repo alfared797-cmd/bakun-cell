@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Laporan - Bakun Cell</title>
+    <style>
+        body { font-family: sans-serif; font-size: 12px; color: #333; }
+        .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #14325a; padding-bottom: 20px; }
+        .header h1 { margin: 0; color: #14325a; font-size: 24px; }
+        .header p { margin: 5px 0; color: #666; }
+        .info { margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th { background-color: #f8fafc; color: #14325a; font-weight: bold; text-align: left; border: 1px solid #e2e8f0; padding: 10px; }
+        td { border: 1px solid #e2e8f0; padding: 10px; vertical-align: top; }
+        .text-right { text-align: right; }
+        .footer { text-align: center; font-size: 10px; color: #999; margin-top: 50px; }
+        .status-badge { padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+        .status-pending { background-color: #fef3c7; color: #d97706; }
+        .status-proses { background-color: #dbeafe; color: #2563eb; }
+        .status-selesai { background-color: #dcfce7; color: #16a34a; }
+        .status-batal { background-color: #fee2e2; color: #dc2626; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>LAPORAN {{ strtoupper($type) }}</h1>
+        <p>Bakun Cell - Management System</p>
+        <p>Tanggal Cetak: {{ date('d F Y H:i') }}</p>
+    </div>
+
+    <div class="info">
+        @if(isset($filters['start_date']) || isset($filters['end_date']))
+            <strong>Periode:</strong> {{ $filters['start_date'] ?? '...' }} s/d {{ $filters['end_date'] ?? '...' }}<br>
+        @endif
+        @if(isset($filters['status']) && $filters['status'] !== 'all')
+            <strong>Status:</strong> {{ ucfirst($filters['status']) }}<br>
+        @endif
+        @if(isset($filters['role']) && $filters['role'] !== 'all')
+            <strong>Role:</strong> {{ ucfirst($filters['role']) }}
+        @endif
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                @if($type === 'service')
+                    <th>No. Ref</th>
+                    <th>Tanggal</th>
+                    <th>Pelanggan</th>
+                    <th>Device</th>
+                    <th>Teknisi</th>
+                    <th>Status</th>
+                    <th class="text-right">Total</th>
+                @elseif($type === 'sparepart')
+                    <th>Nama Sparepart</th>
+                    <th>Kategori</th>
+                    <th>Stok</th>
+                    <th class="text-right">H. Beli</th>
+                    <th class="text-right">H. Jual</th>
+                    <th class="text-right">Margin</th>
+                @elseif($type === 'user')
+                    <th>Nama</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Phone</th>
+                    <th>Join Date</th>
+                @endif
+            </tr>
+        </thead>
+        <tbody>
+            @php $totalAmount = 0; @endphp
+            @forelse($data as $row)
+                <tr>
+                    @if($type === 'service')
+                        <td><strong>{{ $row->no_referensi }}</strong></td>
+                        <td>{{ $row->created_at->format('d/m/y') }}</td>
+                        <td>{{ $row->customer->name ?? '-' }}</td>
+                        <td>{{ $row->jenis_perangkat }}</td>
+                        <td>{{ $row->teknisi->name ?? '-' }}</td>
+                        <td><span class="status-badge status-{{ $row->status }}">{{ $row->status }}</span></td>
+                        <td class="text-right">Rp {{ number_format($row->total_biaya, 0, ',', '.') }}</td>
+                        @php $totalAmount += $row->total_biaya; @endphp
+                    @elseif($type === 'sparepart')
+                        <td><strong>{{ $row->nama_sparepart }}</strong></td>
+                        <td>{{ $row->kategori }}</td>
+                        <td>{{ $row->stok }}</td>
+                        <td class="text-right">{{ number_format($row->harga_beli, 0, ',', '.') }}</td>
+                        <td class="text-right">{{ number_format($row->harga_jual, 0, ',', '.') }}</td>
+                        <td class="text-right">{{ number_format($row->harga_jual - $row->harga_beli, 0, ',', '.') }}</td>
+                    @elseif($type === 'user')
+                        <td><strong>{{ $row->name }}</strong></td>
+                        <td>{{ $row->email }}</td>
+                        <td>{{ ucfirst($row->role) }}</td>
+                        <td>{{ $row->phone ?? '-' }}</td>
+                        <td>{{ $row->created_at->format('d/m/Y') }}</td>
+                    @endif
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="{{ $type === 'service' ? 7 : ($type === 'sparepart' ? 6 : 5) }}" style="text-align: center; padding: 20px;">
+                        Tidak ada data yang ditemukan.
+                    </td>
+                </tr>
+            @endforelse
+        </tbody>
+        @if($type === 'service' && $data->count() > 0)
+            <tfoot>
+                <tr>
+                    <th colspan="6" class="text-right">TOTAL PENDAPATAN</th>
+                    <th class="text-right">Rp {{ number_format($totalAmount, 0, ',', '.') }}</th>
+                </tr>
+            </tfoot>
+        @endif
+    </table>
+
+    <div class="footer">
+        Laporan ini dihasilkan secara otomatis oleh Sistem Manajemen Bakun Cell.
+    </div>
+</body>
+</html>
