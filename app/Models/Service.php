@@ -31,6 +31,8 @@ class Service extends Model
         'rating',
         'ulasan',
         'warranty_id',
+        'foto_sebelum',
+        'foto_sesudah',
     ];
 
     protected $casts = [
