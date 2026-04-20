@@ -1,14 +1,7 @@
 <x-admin-layout title="Transaksi Servis">
-    <div class="mb-8 flex justify-between items-end">
-        <div class="flex flex-col">
-            <h2 class="text-[28px] font-extrabold text-[#14325a] tracking-tight leading-tight">Transaksi Servis</h2>
-            <p class="text-gray-500 mt-1.5 text-[15px] font-medium">Kelola semua pengajuan service masuk dan proses teknisi.</p>
-        </div>
-        <div>
-            <a href="#" class="bg-[#0f76cd] text-white px-5 py-3 rounded-xl font-bold hover:bg-[#0c62ab] transition-all shadow-lg shadow-blue-500/30 flex items-center">
-                <i class="fa-solid fa-plus mr-2"></i> Buat Transaksi
-            </a>
-        </div>
+    <div class="mb-8 flex flex-col">
+        <h2 class="text-[28px] font-extrabold text-[#14325a] tracking-tight leading-tight">Transaksi Servis</h2>
+        <p class="text-gray-500 mt-1.5 text-[15px] font-medium">Kelola semua pengajuan service masuk dan proses teknisi.</p>
     </div>
 
     <!-- Top Section: Pengajuan Pending -->
@@ -309,5 +302,11 @@
                 </tbody>
             </table>
         </div>
+
+        @if($latestServices->hasPages())
+        <div class="px-6 py-4 border-t border-gray-50 bg-white">
+            {{ $latestServices->links('components.custom-pagination') }}
+        </div>
+        @endif
     </div>
 </x-admin-layout>

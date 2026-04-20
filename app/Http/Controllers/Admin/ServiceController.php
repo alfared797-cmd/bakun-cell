@@ -15,7 +15,7 @@ class ServiceController extends Controller
         $pendingServices = Service::with(['customer'])->where('status', 'pending')->get();
         
         // Data for bottom section (Transaksi Terbaru)
-        $latestServices = Service::with(['customer', 'teknisi'])->latest()->limit(5)->get();
+        $latestServices = Service::with(['customer', 'teknisi'])->latest()->paginate(5)->withQueryString();
 
         // For other tabs we assume empty for now as requested by user's empty states
         // In a real scenario, we'd query by more specific internal statuses.

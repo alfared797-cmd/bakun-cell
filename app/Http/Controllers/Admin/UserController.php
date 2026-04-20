@@ -18,7 +18,7 @@ class UserController extends Controller
             $query->where('role', $role);
         }
 
-        $users = $query->latest()->paginate(10);
+        $users = $query->latest()->paginate(5)->withQueryString();
         
         $totalUsers = User::count();
         $totalPelanggan = User::where('role', 'customer')->count();
@@ -36,5 +36,68 @@ class UserController extends Controller
     {
         $user->delete();
         return redirect()->route('admin.users.index')->with('success', 'User deleted successfully.');
+    }
+
+    public function createTeknisi()
+    {
+        return view('admin.users.create_teknisi');
+    }
+
+    public function storeTeknisi(Request $request)
+    {
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'phone' => $request->phone,
+            'role' => 'teknisi',
+            'password' => \Illuminate\Support\Facades\Hash::make($request->password),
+        ]);
+
+        return redirect()->route('admin.users.index', ['role' => 'teknisi'])
+            ->with('success', 'Akun teknisi berhasil ditambahkan.');
+    }
+
+    public function editTeknisi(User $user)
+    {
+        if ($user->role !== 'teknisi') {
+            abort(404);
+        }
+        return view('admin.users.edit_teknisi', compact('user'));
+    }
+
+    public function updateTeknisi(Request $request, User $user)
+    {
+        if ($user->role !== 'teknisi') {
+            abort(404);
+        }
+
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $data = [
+            'name' => $request->name,
+            'email' => $request->email,
+            'phone' => $request->phone,
+        ];
+
+        if ($request->filled('password')) {
+            $data['password'] = \Illuminate\Support\Facades\Hash::make($request->password);
+        }
+
+        $user->update($data);
+
+        return redirect()->route('admin.users.index', ['role' => 'teknisi'])
+            ->with('success', 'Akun teknisi berhasil diperbarui.');
     }
 }

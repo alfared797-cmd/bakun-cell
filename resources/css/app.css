@@ -1,3 +1,41 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer components {
+    .nav-link { @apply transition-all duration-300; }
+    .gradient-text { @apply bg-gradient-to-r from-blue-600 to-blue-400 bg-clip-text text-transparent; }
+    .navbar-scrolled { @apply bg-white/95 backdrop-blur-xl shadow-xl border-b border-blue-100 h-16 !important; }
+}
+
+@layer utilities {
+    .animate-float { animation: float 6s ease-in-out infinite; }
+    .animate-float-reverse { animation: float-reverse 6s ease-in-out infinite; }
+    .animate-rotate-slow { animation: rotate 20s linear infinite; }
+    .animate-slide-up { animation: slideUp 0.8s ease-out forwards; opacity: 0; }
+    .animate-pulse-glow { animation: pulseGlow 3s ease-in-out infinite; }
+    .animate-shimmer { animation: shimmer 2s linear infinite; background-size: 200% 100%; background-image: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0) 100%); }
+    .animate-bounce-subtle { animation: bounceSubtle 3s ease-in-out infinite; }
+    .animate-particle { animation: particleMove linear infinite; }
+    
+    .delay-200 { animation-delay: 200ms; }
+    .delay-300 { animation-delay: 300ms; }
+    .delay-400 { animation-delay: 400ms; }
+    .delay-500 { animation-delay: 500ms; }
+    .delay-700 { animation-delay: 700ms; }
+
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+    @keyframes float-reverse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(20px); } }
+    @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.3); } 50% { box-shadow: 0 0 40px rgba(59, 130, 246, 0.6); } }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    @keyframes bounceSubtle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    @keyframes particleMove { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translate(100px, -100px); opacity: 0; } }
+    
+    .glass { @apply bg-white/10 backdrop-blur-md border border-white/20 shadow-xl; }
+}
+
+/* Hide navigation in landing page when using @extends('layouts.app') */
+.landing-page-active #main-navigation { display: none; }
+

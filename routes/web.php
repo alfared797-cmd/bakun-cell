@@ -24,6 +24,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // ADMIN ROUTES
     Route::middleware('can:admin-access')->group(function () {
         Route::get('/admin/users', [UserController::class, 'index'])->name('admin.users.index');
+        Route::get('/admin/users/teknisi/create', [UserController::class, 'createTeknisi'])->name('admin.users.teknisi.create');
+        Route::post('/admin/users/teknisi', [UserController::class, 'storeTeknisi'])->name('admin.users.teknisi.store');
+        Route::get('/admin/users/teknisi/{user}/edit', [UserController::class, 'editTeknisi'])->name('admin.users.teknisi.edit');
+        Route::put('/admin/users/teknisi/{user}', [UserController::class, 'updateTeknisi'])->name('admin.users.teknisi.update');
         Route::delete('/admin/users/{user}', [UserController::class, 'destroy'])->name('admin.users.destroy');
         
         Route::resource('/admin/spareparts', SparepartController::class)->names('admin.spareparts');

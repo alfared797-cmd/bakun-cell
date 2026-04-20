@@ -65,19 +65,29 @@
     </div>
 
     <!-- Filter Role -->
-    <div class="bg-white rounded-[20px] p-5 px-6 border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] mb-8 flex items-center space-x-6">
-        <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Filter Role</span>
-        <div class="flex items-center space-x-3">
-            <a href="?role=" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all {{ request('role') == '' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">Semua Pengguna</a>
-            
-            <a href="?role=customer" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center {{ request('role') == 'customer' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">
-                <i class="fa-solid fa-user mr-2 text-[11px] {{ request('role') == 'customer' ? 'text-white' : 'text-gray-400' }}"></i> Pelanggan
-            </a>
-            
-            <a href="?role=teknisi" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center {{ request('role') == 'teknisi' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">
-                <i class="fa-solid fa-user-gear mr-2 text-[11px] {{ request('role') == 'teknisi' ? 'text-white' : 'text-gray-400' }}"></i> Teknisi
+    <div class="bg-white rounded-[20px] p-5 px-6 border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] mb-8 flex items-center justify-between">
+        <div class="flex items-center space-x-6">
+            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Filter Role</span>
+            <div class="flex items-center space-x-3">
+                <a href="?role=" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all {{ request('role') == '' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">Semua Pengguna</a>
+                
+                <a href="?role=customer" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center {{ request('role') == 'customer' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">
+                    <i class="fa-solid fa-user mr-2 text-[11px] {{ request('role') == 'customer' ? 'text-white' : 'text-gray-400' }}"></i> Pelanggan
+                </a>
+                
+                <a href="?role=teknisi" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center {{ request('role') == 'teknisi' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">
+                    <i class="fa-solid fa-user-gear mr-2 text-[11px] {{ request('role') == 'teknisi' ? 'text-white' : 'text-gray-400' }}"></i> Teknisi
+                </a>
+            </div>
+        </div>
+
+        @if(request('role') == 'teknisi')
+        <div>
+            <a href="{{ route('admin.users.teknisi.create') }}" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center bg-[#0f76cd] text-white shadow-md shadow-blue-500/30 hover:bg-[#0d65b0]">
+                <i class="fa-solid fa-plus mr-2 text-[11px]"></i> Tambah Teknisi
             </a>
         </div>
+        @endif
     </div>
 
     <!-- Table Section -->
@@ -136,9 +146,16 @@
                         </td>
                         <td class="px-6 py-4 text-gray-400 font-medium text-[13px]">{{ $user->created_at->format('d M Y') }}</td>
                         <td class="px-6 py-4">
-                            <button @click="modalOpen = true; userToDelete = {{ $user->id }}; userName = '{{ addslashes($user->name) }}'" class="text-red-500 hover:text-white bg-red-50 hover:bg-red-500 px-4 py-2 rounded-lg text-[12px] font-bold border border-red-100/80 inline-flex items-center transition-colors shadow-sm">
-                                <i class="fa-regular fa-trash-can mr-1.5"></i> Hapus
-                            </button>
+                            <div class="flex items-center space-x-2">
+                                @if($user->role == 'teknisi')
+                                    <a href="{{ route('admin.users.teknisi.edit', $user->id) }}" class="text-blue-500 hover:text-white bg-blue-50 hover:bg-blue-500 px-4 py-2 rounded-lg text-[12px] font-bold border border-blue-100/80 inline-flex items-center transition-colors shadow-sm">
+                                        <i class="fa-regular fa-pen-to-square mr-1.5"></i> Edit
+                                    </a>
+                                @endif
+                                <button @click="modalOpen = true; userToDelete = {{ $user->id }}; userName = '{{ addslashes($user->name) }}'" class="text-red-500 hover:text-white bg-red-50 hover:bg-red-500 px-4 py-2 rounded-lg text-[12px] font-bold border border-red-100/80 inline-flex items-center transition-colors shadow-sm">
+                                    <i class="fa-regular fa-trash-can mr-1.5"></i> Hapus
+                                </button>
+                            </div>
                         </td>
                     </tr>
                     @empty
@@ -153,7 +170,7 @@
         <!-- Pagination -->
         @if($users->hasPages())
         <div class="px-6 py-4 border-t border-gray-50 bg-white">
-            {{ $users->links() }}
+            {{ $users->links('components.custom-pagination') }}
         </div>
         @endif
 

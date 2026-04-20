@@ -34,7 +34,7 @@ class SparepartController extends Controller
             $query->latest();
         }
 
-        $spareparts = $query->paginate(10)->withQueryString();
+        $spareparts = $query->paginate(5)->withQueryString();
         
         $totalSpareparts = Sparepart::count();
         $stokMenipis = Sparepart::where('stok', '<', 5)->count();

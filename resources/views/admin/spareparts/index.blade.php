@@ -143,7 +143,7 @@
                         <th class="px-6 py-4 border-b border-gray-100">Harga Beli</th>
                         <th class="px-6 py-4 border-b border-gray-100">Harga Jual</th>
                         <th class="px-6 py-4 border-b border-gray-100">Margin</th>
-                        <th class="px-6 py-4 border-b border-gray-100 text-right">Aksi</th>
+                        <th class="px-6 py-4 border-b border-gray-100 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-50">
@@ -189,8 +189,8 @@
                         <td class="px-6 py-4">
                             <span class="font-bold text-[#0f76cd] text-[13px]">{{ number_format($sparepart->margin, 1, ',', '') }}%</span>
                         </td>
-                        <td class="px-6 py-4 text-right">
-                            <div class="flex items-center justify-end space-x-2">
+                        <td class="px-6 py-4 text-center">
+                            <div class="flex items-center justify-center space-x-2">
                                 <a href="{{ route('admin.spareparts.edit', $sparepart->id) }}" class="text-[#0f76cd] hover:text-white bg-blue-50/80 hover:bg-[#0f76cd] px-3 py-1.5 rounded-lg text-[12px] font-bold border border-blue-100/80 transition-colors shadow-sm flex items-center">
                                     <i class="fa-solid fa-pen-to-square mr-1.5"></i> Edit
                                 </a>
@@ -218,7 +218,7 @@
         <!-- Pagination -->
         @if($spareparts->hasPages())
         <div class="px-6 py-4 border-t border-gray-50 bg-white">
-            {{ $spareparts->links() }}
+            {{ $spareparts->links('components.custom-pagination') }}
         </div>
         @endif
 
