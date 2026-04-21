@@ -30,13 +30,24 @@
                         </div>
                         <div>
                             <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Foto Kondisi (Optional)</label>
-                            <div class="relative group">
+                            <div class="relative group h-48" x-data="{ photoPreview: null }">
                                 <input type="file" name="foto_perangkat" accept="image/*"
+                                       @change="const file = $event.target.files[0]; if (file) { const reader = new FileReader(); reader.onload = (e) => { photoPreview = e.target.result; }; reader.readAsDataURL(file); }"
                                        class="absolute inset-0 opacity-0 cursor-pointer z-10">
-                                <div class="w-full bg-gray-50 border-2 border-dashed border-gray-100 rounded-2xl px-6 py-4 flex items-center justify-center space-x-3 group-hover:border-blue-500 group-hover:bg-blue-50 transition-all">
-                                    <i class="fa-solid fa-camera text-gray-300 group-hover:text-blue-500"></i>
-                                    <span class="text-sm font-bold text-gray-400 group-hover:text-blue-600">Pilih Foto Perangkat</span>
-                                </div>
+                                <template x-if="!photoPreview">
+                                    <div class="w-full h-full bg-gray-50 border-2 border-dashed border-gray-100 rounded-2xl px-6 py-4 flex flex-col items-center justify-center space-y-3 group-hover:border-blue-500 group-hover:bg-blue-50 transition-all">
+                                        <i class="fa-solid fa-camera text-gray-300 group-hover:text-blue-500 text-2xl"></i>
+                                        <span class="text-sm font-bold text-gray-400 group-hover:text-blue-600">Pilih Foto Perangkat</span>
+                                    </div>
+                                </template>
+                                <template x-if="photoPreview">
+                                    <div class="w-full h-full rounded-2xl overflow-hidden border-2 border-blue-500 relative bg-gray-100 shadow-inner">
+                                        <img :src="photoPreview" class="w-full h-full object-cover">
+                                        <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <span class="text-white text-xs font-black uppercase tracking-widest">Ganti Foto</span>
+                                        </div>
+                                    </div>
+                                </template>
                             </div>
                         </div>
                     </div>

@@ -281,7 +281,7 @@ $serviceDetails = [
     ],
     [
         'id'       => 'modal-software',
-        'title'    => 'Software & OS',
+        'title'    => 'Perbaikan Software',
         'badge'    => 'Software Service',
         'image'    => 'gambar-chart-software.png',
         'desc'     => 'Masalah pada sistem operasi, virus, atau software? Tim kami siap menangani install ulang OS, flashing firmware, rootin, unlock bootloader, dan berbagai layanan software lainnya.',
@@ -534,11 +534,13 @@ $serviceDetails = [
             <div>
                 <h4 class="text-white font-bold mb-5">Layanan</h4>
                 <ul class="space-y-3 text-sm">
-                    <li class="text-gray-400">Ganti LCD / Layar</li>
-                    <li class="text-gray-400">Ganti Baterai</li>
-                    <li class="text-gray-400">Perbaikan Software</li>
-                    <li class="text-gray-400">Perbaikan Hardware</li>
-                    <li class="text-gray-400">Recovery Data</li>
+                    @foreach($serviceDetails as $svc)
+                    <li>
+                        <a href="javascript:void(0)" onclick="openModal('{{ $svc['id'] }}')" class="text-gray-400 hover:text-blue-400 transition cursor-pointer">
+                            {{ $svc['title'] }}
+                        </a>
+                    </li>
+                    @endforeach
                 </ul>
             </div>
             <div>

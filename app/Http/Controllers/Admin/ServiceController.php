@@ -50,17 +50,42 @@ class ServiceController extends Controller
 
     public function show(Service $service)
     {
-        // Implement later
+        $service->load(['customer', 'teknisi', 'details', 'warranty']);
+        $teknisis = \App\Models\User::where('role', 'teknisi')->get();
+        $warranties = \App\Models\Warranty::all();
+        $spareparts = \App\Models\Sparepart::all(); // Assuming there is a Sparepart model
+
+        return view('admin.services.show', compact('service', 'teknisis', 'warranties', 'spareparts'));
     }
 
     public function edit(Service $service)
     {
-        // Implement later
+        // Not used, handled in show
     }
 
     public function update(Request $request, Service $service)
     {
-        // Implement later
+        $validated = $request->validate([
+            'status' => 'nullable|string',
+            'teknisi_id' => 'nullable|exists:users,id',
+            'biaya_jasa' => 'nullable|numeric',
+            'warranty_id' => 'nullable|exists:warranties,id',
+            'tanggal_selesai' => 'nullable|date',
+            'deskripsi_perbaikan' => 'nullable|string',
+        ]);
+
+        if (isset($validated['status']) && $validated['status'] == 'selesai' && !$service->tanggal_selesai) {
+            $validated['tanggal_selesai'] = now();
+        }
+
+        // Calculate total_biaya based on details and biaya_jasa
+        $biayaJasa = $validated['biaya_jasa'] ?? $service->biaya_jasa ?? 0;
+        $totalBiayaDetails = $service->details()->sum('subtotal') ?? 0;
+        $validated['total_biaya'] = $biayaJasa + $totalBiayaDetails;
+
+        $service->update($validated);
+
+        return back()->with('success', 'Transaksi servis berhasil diperbarui!');
     }
 
     public function destroy(Service $service)

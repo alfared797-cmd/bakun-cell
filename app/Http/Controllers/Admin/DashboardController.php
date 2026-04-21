@@ -13,7 +13,7 @@ class DashboardController extends Controller
     public function index()
     {
         // 1. Stats row
-        $antreanServis = Service::whereIn('status', ['pending', 'proses'])->count();
+        $antreanServis = Service::whereIn('status', ['pending', 'proses'])->whereDate('created_at', Carbon::today())->count();
         $totalPendapatan = Service::where('status', 'selesai')->sum('total_biaya');
         $sparepartMenipisCount = Sparepart::where('stok', '<', 5)->count();
         
@@ -23,29 +23,33 @@ class DashboardController extends Controller
         // 3. Low Stock Spareparts
         $lowStockSpareparts = Sparepart::where('stok', '<', 10)->limit(3)->get();
 
-        // 4. Monthly Performance (Service count per month for the last 12 months)
+        // 4. Monthly Performance (Rolling 12 months)
         $monthlyPerformance = Service::select(
+            DB::raw('YEAR(created_at) as year'),
             DB::raw('MONTH(created_at) as month'),
             DB::raw('count(*) as count')
         )
         ->where('created_at', '>=', Carbon::now()->subMonths(11)->startOfMonth())
-        ->groupBy('month')
-        ->orderBy('month')
+        ->groupBy('year', 'month')
+        ->orderBy('year', 'asc')
+        ->orderBy('month', 'asc')
         ->get();
 
-        // Map months to labels
-        $labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        $chartData = array_fill(0, 12, 0);
+        $labels = [];
+        $chartData = [];
 
-        foreach ($monthlyPerformance as $perf) {
-            $monthIndex = (int)$perf->month - 1;
-            $chartData[$monthIndex] = $perf->count;
+        // Generate labels and data for the last 12 months
+        for ($i = 11; $i >= 0; $i--) {
+            $month = Carbon::now()->subMonths($i);
+            $labels[] = $month->format('M');
+            
+            $count = $monthlyPerformance->where('year', $month->year)
+                                        ->where('month', $month->month)
+                                        ->first();
+            $chartData[] = $count ? $count->count : 0;
         }
 
-        // 5. Growth calculation (comparing today to yesterday for fun)
-        $todayServices = Service::whereDate('created_at', Carbon::today())->count();
-        $yesterdayServices = Service::whereDate('created_at', Carbon::yesterday())->count();
-        $serviceGrowth = $todayServices - $yesterdayServices;
+
 
         return view('admin.dashboard', compact(
             'antreanServis',
@@ -54,8 +58,7 @@ class DashboardController extends Controller
             'latestTransactions',
             'lowStockSpareparts',
             'chartData',
-            'labels',
-            'serviceGrowth'
+            'labels'
         ));
     }
 }

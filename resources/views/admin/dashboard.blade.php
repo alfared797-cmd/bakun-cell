@@ -27,10 +27,7 @@
                 <div class="flex items-end">
                     <h3 class="text-4xl font-extrabold text-[#14325a] leading-none">{{ $antreanServis }}</h3>
                 </div>
-                <p class="text-[13px] {{ $serviceGrowth >= 0 ? 'text-green-500' : 'text-red-500' }} font-bold mt-3 flex items-center">
-                    <i class="fa-solid {{ $serviceGrowth >= 0 ? 'fa-arrow-up' : 'fa-arrow-down' }} mr-1.5 text-[10px]"></i>
-                    {{ abs($serviceGrowth) }} <span class="text-gray-400 font-medium ml-1">dari kemarin</span>
-                </p>
+
             </div>
         </div>
 
@@ -337,8 +334,6 @@
                     scales: {
                         y: {
                             beginAtZero: true,
-                            min: 30,
-                            max: 100,
                             grid: {
                                 color: '#f8fafc',
                                 drawBorder: false,

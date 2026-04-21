@@ -218,6 +218,21 @@
                 </div>
             </div>
             @endif
+
+            <!-- Device Photo Card -->
+            @if($service->foto_perangkat)
+            <div class="bg-white rounded-[40px] shadow-sm border border-gray-100 p-10">
+                <h4 class="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-6 flex items-center">
+                    <i class="fa-solid fa-camera mr-2 text-blue-500"></i> Foto Kondisi Perangkat
+                </h4>
+                <div class="aspect-video rounded-[32px] overflow-hidden border border-gray-100 shadow-inner group relative">
+                    <img src="{{ Storage::url($service->foto_perangkat) }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-8">
+                        <p class="text-white text-xs font-bold italic">Bukti foto perangkat saat pendaftaran</p>
+                    </div>
+                </div>
+            </div>
+            @endif
         </div>
     </div>
 
