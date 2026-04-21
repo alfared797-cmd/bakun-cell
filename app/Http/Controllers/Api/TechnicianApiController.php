@@ -70,7 +70,7 @@ class TechnicianApiController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        return response()->json($service->load(['customer', 'detailSpareparts'])); 
+        return response()->json($service->load(['customer', 'details'])); 
     }
 
     /**
