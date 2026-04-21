@@ -80,9 +80,6 @@
                         <p class="text-sm font-bold text-white truncate">Admin Bakun Cell</p>
                         <p class="text-xs text-blue-300 truncate opacity-80">Administrator</p>
                     </div>
-                    <button class="text-blue-300/50 hover:text-white transition-colors">
-                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                    </button>
                 </div>
             </div>
         </aside>

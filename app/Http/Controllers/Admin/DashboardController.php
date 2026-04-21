@@ -51,6 +51,25 @@ class DashboardController extends Controller
 
 
 
+        // 5. Service Rating
+        $averageRating = Service::whereNotNull('rating')->avg('rating') ?: 0;
+        $ratingText = 'Cukup';
+        if ($averageRating >= 4.5) {
+            $ratingText = 'Sempurna';
+        } elseif ($averageRating >= 4.0) {
+            $ratingText = 'Sangat Baik';
+        } elseif ($averageRating >= 3.0) {
+            $ratingText = 'Baik';
+        }
+
+        // 6. Latest Reviews
+        $latestReviews = Service::whereNotNull('ulasan')
+            ->where('ulasan', '!=', '')
+            ->with(['customer', 'teknisi'])
+            ->latest()
+            ->limit(5)
+            ->get();
+
         return view('admin.dashboard', compact(
             'antreanServis',
             'totalPendapatan',
@@ -58,7 +77,10 @@ class DashboardController extends Controller
             'latestTransactions',
             'lowStockSpareparts',
             'chartData',
-            'labels'
+            'labels',
+            'averageRating',
+            'ratingText',
+            'latestReviews'
         ));
     }
 }

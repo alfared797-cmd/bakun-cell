@@ -126,6 +126,16 @@ class ServiceController extends Controller
         return view('customer.services.warranty', compact('services'));
     }
 
+    public function warrantyDetail(Service $service)
+    {
+        $this->authorizeCustomer($service);
+        if (!$service->warranty_id) {
+            abort(404);
+        }
+        $service->load('warranty', 'teknisi');
+        return view('customer.services.warranty_detail', compact('service'));
+    }
+
     private function authorizeCustomer(Service $service)
     {
         if ($service->customer_id !== Auth::id()) {

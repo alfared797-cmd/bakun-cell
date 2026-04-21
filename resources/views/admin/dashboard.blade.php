@@ -82,12 +82,12 @@
                 <div class="w-12 h-12 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center text-xl shadow-sm border border-purple-100/50">
                     <i class="fa-solid fa-star"></i>
                 </div>
-                <span class="px-3.5 py-1 bg-purple-50 text-purple-600 text-[11px] font-bold rounded-full border border-purple-100/80 flex items-center"><i class="fa-solid fa-star text-[9px] mr-1"></i> Sempurna</span>
+                <span class="px-3.5 py-1 bg-purple-50 text-purple-600 text-[11px] font-bold rounded-full border border-purple-100/80 flex items-center"><i class="fa-solid fa-star text-[9px] mr-1"></i> {{ $ratingText }}</span>
             </div>
             <div class="relative z-10">
                 <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 font-sans">Layanan Kami</p>
                 <div class="flex items-end">
-                    <h3 class="text-4xl font-extrabold text-[#14325a] leading-none">4.9</h3>
+                    <h3 class="text-4xl font-extrabold text-[#14325a] leading-none">{{ number_format($averageRating, 1) }}</h3>
                 </div>
                 <p class="text-[13px] text-green-500 font-bold mt-3 flex items-center">
                     <i class="fa-solid fa-check-double mr-1.5 text-[10px]"></i>
@@ -255,6 +255,53 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- Rating dan Ulasan Pelanggan Section -->
+    <div class="bg-white rounded-[20px] border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] mb-8 overflow-hidden">
+        <div class="p-6 border-b border-gray-50 flex justify-between items-center bg-white">
+            <div>
+                <h3 class="font-extrabold text-gray-800 text-[17px]">Rating & Ulasan Pelanggan</h3>
+                <p class="text-[13px] font-medium text-gray-500 mt-1">Umpan balik terbaru dari pelanggan kami</p>
+            </div>
+        </div>
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                @forelse($latestReviews as $review)
+                <div class="bg-gray-50/50 rounded-2xl p-5 border border-gray-100/50 hover:border-blue-200 transition-all duration-300">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center font-bold text-sm mr-3">
+                                {{ strtoupper(substr($review->customer->name ?? 'P', 0, 1)) }}
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-800 text-[14px] leading-tight">{{ $review->customer->name ?? 'Pelanggan' }}</h4>
+                                <p class="text-[11px] text-gray-400 font-medium">#{{ $review->no_referensi }}</p>
+                            </div>
+                        </div>
+                        <div class="flex text-orange-400 text-[10px]">
+                            @for($i = 1; $i <= 5; $i++)
+                                @if($i <= $review->rating)
+                                    <i class="fa-solid fa-star"></i>
+                                @else
+                                    <i class="fa-regular fa-star"></i>
+                                @endif
+                            @endfor
+                        </div>
+                    </div>
+                    <p class="text-gray-600 text-[13px] italic leading-relaxed line-clamp-3 mb-4">"{{ $review->ulasan ?? 'Tidak ada ulasan.' }}"</p>
+                    <div class="flex justify-between items-center pt-4 border-t border-gray-100">
+                        <span class="text-[11px] font-bold text-gray-400">{{ $review->updated_at->diffForHumans() }}</span>
+                        <span class="text-[11px] font-extrabold text-[#0f76cd] bg-blue-50 px-2 py-1 rounded text-[10px]">{{ $review->jenis_perangkat }}</span>
+                    </div>
+                </div>
+                @empty
+                <div class="col-span-full py-10 text-center text-gray-400 font-medium italic bg-gray-50/30 rounded-2xl border border-dashed border-gray-200">
+                    Belum ada ulasan yang masuk.
+                </div>
+                @endforelse
+            </div>
         </div>
     </div>
 

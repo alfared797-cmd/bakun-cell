@@ -1,4 +1,12 @@
 <x-customer-layout title="Detail Perbaikan">
+    <!-- Back Button -->
+    <a href="{{ url()->previous() }}" class="inline-flex items-center text-gray-400 hover:text-[#14325a] font-black text-[10px] uppercase tracking-widest mb-8 group transition-all">
+        <div class="w-8 h-8 bg-white rounded-lg shadow-sm border border-gray-100 flex items-center justify-center mr-3 group-hover:bg-blue-500 group-hover:text-white group-hover:border-blue-500 transition-all">
+            <i class="fa-solid fa-arrow-left"></i>
+        </div>
+        Kembali ke Daftar
+    </a>
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
         
         <!-- Main Service Detail -->
@@ -124,6 +132,25 @@
                                       class="w-full bg-gray-50 border-gray-100 rounded-2xl px-6 py-4 focus:ring-4 focus:ring-blue-500/10 transition-all font-bold text-sm"></textarea>
                             <button class="bg-blue-600 text-white px-8 py-3 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-blue-700 transition-all">Kirim Ulasan</button>
                         </form>
+                    </div>
+                    @elseif($service->rating)
+                    <div class="pt-8 border-t border-gray-100">
+                        <h4 class="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-4 flex items-center">
+                            <i class="fa-solid fa-star mr-2 text-yellow-500"></i> Penilaian & Ulasan Anda
+                        </h4>
+                        <div class="bg-blue-50/30 p-8 rounded-[32px] border border-blue-100/50">
+                            <div class="flex items-center mb-4 text-yellow-400">
+                                @for($i = 1; $i <= 5; $i++)
+                                    @if($i <= $service->rating)
+                                        <i class="fa-solid fa-star text-lg"></i>
+                                    @else
+                                        <i class="fa-regular fa-star text-lg"></i>
+                                    @endif
+                                @endfor
+                                <span class="ml-3 text-xs font-black text-blue-400 uppercase tracking-widest">{{ $service->rating }}.0 Rating</span>
+                            </div>
+                            <p class="text-gray-700 font-bold italic leading-relaxed text-sm">"{{ $service->ulasan ?? 'Tidak ada ulasan tertulis.' }}"</p>
+                        </div>
                     </div>
                     @endif
                 </div>

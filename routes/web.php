@@ -51,6 +51,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/services', [CustomerServiceController::class, 'store'])->name('services.store');
         Route::get('/services/history', [CustomerServiceController::class, 'history'])->name('services.history');
         Route::get('/services/warranty', [CustomerServiceController::class, 'warranty'])->name('services.warranty');
+        Route::get('/services/warranty/{service}', [CustomerServiceController::class, 'warrantyDetail'])->name('services.warranty_detail');
         Route::get('/services/{service}', [CustomerServiceController::class, 'show'])->name('services.show');
         Route::post('/services/{service}/confirm', [CustomerServiceController::class, 'confirmEstimate'])->name('services.confirm');
         Route::post('/services/{service}/rate', [CustomerServiceController::class, 'rate'])->name('services.rate');
