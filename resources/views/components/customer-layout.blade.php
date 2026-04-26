@@ -74,7 +74,7 @@
                 <nav class="space-y-1">
                     <a href="{{ route('customer.settings.index') }}" class="flex items-center px-4 py-3 {{ request()->routeIs('customer.settings.*') ? 'bg-[#0f76cd] text-white shadow-[0_4px_10px_rgba(15,118,205,0.3)]' : 'text-blue-200/70 hover:bg-[#1a4175] hover:text-white' }} rounded-xl transition-all duration-300 group">
                         <i class="fa-solid fa-gear w-5 text-sm {{ request()->routeIs('customer.settings.*') ? 'text-white' : 'group-hover:text-blue-300' }}"></i>
-                        <span class="ml-3 font-semibold text-sm">Pengaturan</span>
+                        <span class="ml-3 font-semibold text-sm">Profile Customer</span>
                     </a>
                 </nav>
             </div>

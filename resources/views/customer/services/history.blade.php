@@ -22,7 +22,7 @@
                         <tr class="hover:bg-gray-50/50 transition-colors group">
                             <td class="px-6 py-6">
                                 <p class="font-black text-gray-800 text-sm leading-none mb-1.5">{{ $service->jenis_perangkat }}</p>
-                                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{{ $service->status }}</p>
+                                <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{{ $service->status_label }}</p>
                             </td>
                             <td class="px-6 py-6 font-black text-gray-500 text-sm">#{{ $service->no_referensi }}</td>
                             <td class="px-6 py-6 font-bold text-gray-600 text-sm">{{ $service->tanggal_selesai ? $service->tanggal_selesai->format('d M Y') : $service->updated_at->format('d M Y') }}</td>
@@ -57,9 +57,9 @@
                 </tbody>
             </table>
         </div>
-        @if($services->hasPages())
-            <div class="px-8 py-6 bg-gray-50/50 border-t border-gray-50">
-                {{ $services->links() }}
+        @if($services->total() > 0)
+            <div class="px-6 py-4 border-t border-gray-50 bg-white">
+                {{ $services->links('components.custom-pagination') }}
             </div>
         @endif
     </div>

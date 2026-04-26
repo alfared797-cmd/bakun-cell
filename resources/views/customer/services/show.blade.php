@@ -31,10 +31,27 @@
                                 @elseif($service->status == 'proses') bg-blue-50 text-blue-600 border-blue-100
                                 @elseif($service->status == 'selesai') bg-emerald-50 text-emerald-600 border-emerald-100
                                 @else bg-red-50 text-red-600 border-red-100 @endif">
-                                {{ $service->status }}
+                                {{ $service->status_label }}
                             </span>
                         </div>
                     </div>
+
+                    @if($service->status == 'selesai')
+                    <div class="mb-10 flex items-center justify-between p-6 bg-blue-50/50 rounded-[32px] border border-blue-100">
+                        <div class="flex items-center text-blue-900">
+                            <div class="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center mr-4 shadow-lg shadow-blue-500/20">
+                                <i class="fa-solid fa-file-invoice"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-black text-sm uppercase tracking-widest">Nota Digital Tersedia</h4>
+                                <p class="text-xs font-bold opacity-60">Transaksi ini telah selesai dan dilunasi.</p>
+                            </div>
+                        </div>
+                        <button onclick="document.getElementById('modal-nota').classList.remove('hidden')" class="bg-blue-600 text-white px-6 py-3 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-[#14325a] transition-all shadow-lg shadow-blue-500/10">
+                            Lihat Nota <i class="fa-solid fa-arrow-up-right-from-square ml-2"></i>
+                        </button>
+                    </div>
+                    @endif
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-8 p-8 bg-gray-50/50 rounded-[32px] border border-gray-50">
                         <div>
@@ -59,33 +76,81 @@
                             <p class="font-black text-[#14325a]">{{ $service->created_at->format('d M Y, H:i') }}</p>
                         </div>
                     </div>
+
+                    @if($service->serviceFee || $service->is_one_stop)
+                    <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6 p-8 bg-blue-50/30 rounded-[32px] border border-blue-100/50">
+                        @if($service->serviceFee)
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-blue-500 shadow-sm mr-4">
+                                <i class="fa-solid fa-clock"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Estimasi Pengerjaan</p>
+                                <p class="font-black text-[#14325a]">{{ $service->serviceFee->estimasi_waktu }} Menit</p>
+                            </div>
+                        </div>
+                        @endif
+                        
+                        @if($service->is_one_stop)
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-emerald-500 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/20 mr-4">
+                                <i class="fa-solid fa-bolt"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-1">Status Layanan</p>
+                                <p class="font-black text-[#14325a]">One Stop Service <span class="text-[10px] text-emerald-500 ml-1">(Langsung Jadi)</span></p>
+                            </div>
+                        </div>
+                        @endif
+                    </div>
+                    @endif
                 </div>
             </div>
 
             <!-- Estimate Confirmation Logic -->
-            @if($service->status == 'pending' && $service->total_biaya > 0 && $service->persetujuan_biaya == 'pending')
-            <div class="bg-gradient-to-br from-orange-50 to-white rounded-[40px] border-2 border-orange-100 p-10 md:p-14 shadow-xl shadow-orange-500/5 relative overflow-hidden">
+            @if($service->service_fee_id && $service->persetujuan_biaya == 'pending' && !in_array($service->status, ['selesai', 'batal']))
+            <div class="bg-gradient-to-br from-blue-50 to-white rounded-[40px] border-2 border-blue-100 p-10 md:p-14 shadow-xl shadow-blue-500/5 relative overflow-hidden">
                 <div class="absolute right-[-2%] top-[-10%] opacity-5">
                     <i class="fa-solid fa-file-invoice-dollar text-[200px]"></i>
                 </div>
                 <div class="relative z-10">
-                    <h3 class="text-2xl font-black text-orange-700 mb-4 flex items-center">
-                        <i class="fa-solid fa-circle-exclamation mr-3 animate-pulse"></i> Konfirmasi Estimasi Biaya
+                    <h3 class="text-2xl font-black text-blue-700 mb-4 flex items-center">
+                        <i class="fa-solid fa-circle-info mr-3 animate-pulse"></i> Konfirmasi Perbaikan
                     </h3>
-                    <p class="text-orange-900/70 font-bold mb-8 leading-relaxed">
-                        Admin telah memberikan estimasi biaya perbaikan sebesar <span class="text-orange-700 font-extrabold text-lg">Rp {{ number_format($service->total_biaya, 0, ',', '.') }}</span>. 
-                        Silakan klik <span class="font-black">Setuju</span> untuk melanjutkan proses perbaikan atau <span class="font-black">Tolak</span> jika Anda keberatan.
-                    </p>
+                    <div class="space-y-4 mb-8">
+                        <p class="text-blue-900/70 font-bold leading-relaxed">
+                            Teknisi telah menentukan biaya dan estimasi waktu perbaikan:
+                        </p>
+                        <div class="flex flex-wrap gap-4">
+                            <div class="bg-white px-6 py-4 rounded-2xl border border-blue-100 shadow-sm">
+                                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Total Biaya</p>
+                                <p class="text-xl font-black text-[#14325a]">Rp {{ number_format($service->total_biaya, 0, ',', '.') }}</p>
+                            </div>
+                            @if($service->serviceFee)
+                            <div class="bg-white px-6 py-4 rounded-2xl border border-blue-100 shadow-sm">
+                                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Estimasi Waktu</p>
+                                <p class="text-xl font-black text-[#14325a]">{{ $service->serviceFee->estimasi_waktu }} Menit</p>
+                            </div>
+                            @endif
+                        </div>
+                        <p class="text-blue-900/70 font-bold leading-relaxed">
+                            Apakah Anda setuju untuk melanjutkan perbaikan ini? Jika tidak, perbaikan akan otomatis dibatalkan.
+                        </p>
+                    </div>
                     <div class="flex flex-wrap gap-4">
                         <form action="{{ route('customer.services.confirm', $service->id) }}" method="POST" class="inline">
                             @csrf
                             <input type="hidden" name="decision" value="setuju">
-                            <button class="bg-orange-500 text-white px-10 py-4 rounded-2xl font-black text-sm hover:bg-orange-600 hover:shadow-lg transition-all uppercase tracking-widest">Setujui & Proses</button>
+                            <button class="bg-blue-600 text-white px-10 py-4 rounded-2xl font-black text-sm hover:bg-[#14325a] hover:shadow-lg transition-all uppercase tracking-widest flex items-center">
+                                <i class="fa-solid fa-check mr-2"></i> Setuju & Lanjutkan
+                            </button>
                         </form>
                         <form action="{{ route('customer.services.confirm', $service->id) }}" method="POST" class="inline">
                             @csrf
                             <input type="hidden" name="decision" value="tolak">
-                            <button class="bg-white text-orange-600 border border-orange-200 px-10 py-4 rounded-2xl font-black text-sm hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-all uppercase tracking-widest">Tolak Perbaikan</button>
+                            <button class="bg-white text-red-600 border border-red-100 px-10 py-4 rounded-2xl font-black text-sm hover:bg-red-50 transition-all uppercase tracking-widest flex items-center">
+                                <i class="fa-solid fa-xmark mr-2"></i> Batalkan Service
+                            </button>
                         </form>
                     </div>
                 </div>
@@ -267,4 +332,139 @@
         .animate-spin-slow { animation: spin 4s linear infinite; }
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     </style>
+
+    @if($service->status == 'selesai')
+    <!-- Modal Nota -->
+    <div id="modal-nota" class="fixed inset-0 z-[100] hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 bg-[#14325a]/90 backdrop-blur-sm transition-opacity" aria-hidden="true" onclick="document.getElementById('modal-nota').classList.add('hidden')"></div>
+
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <div class="inline-block align-bottom bg-white rounded-[40px] text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
+                <div class="relative bg-white">
+                    <!-- Close Button -->
+                    <button onclick="document.getElementById('modal-nota').classList.add('hidden')" class="absolute right-8 top-8 w-10 h-10 bg-gray-50 text-gray-400 rounded-xl flex items-center justify-center hover:bg-red-50 hover:text-red-500 transition-all z-10">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+
+                    <!-- Invoice Content -->
+                    <div class="p-10 sm:p-16" id="printable-nota">
+                        <!-- Invoice Header -->
+                        <div class="flex justify-between items-start mb-12">
+                            <div>
+                                <h1 class="text-3xl font-black text-[#14325a] mb-2 tracking-tighter">BAKUN CELL</h1>
+                                <p class="text-[10px] font-black text-blue-500 uppercase tracking-[0.2em]">Service & Sparepart Center</p>
+                            </div>
+                            <div class="text-right">
+                                <h2 class="text-xl font-black text-gray-800 mb-1 uppercase tracking-widest">Nota Servis</h2>
+                                <p class="text-xs font-bold text-gray-400 uppercase tracking-widest">#{{ $service->no_referensi }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Info Grid -->
+                        <div class="grid grid-cols-2 gap-10 mb-12 pb-12 border-b-2 border-dashed border-gray-100">
+                            <div>
+                                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">Pelanggan</p>
+                                <p class="font-black text-[#14325a] text-lg mb-1">{{ Auth::user()->name }}</p>
+                                <p class="text-xs font-bold text-gray-400">{{ Auth::user()->phone ?? Auth::user()->email }}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">Tanggal Selesai</p>
+                                <p class="font-black text-[#14325a] text-lg mb-1">{{ $service->tanggal_selesai ? $service->tanggal_selesai->format('d F Y') : '-' }}</p>
+                                <p class="text-xs font-bold text-gray-400 uppercase tracking-widest">Status: Lunas</p>
+                            </div>
+                        </div>
+
+                        <!-- Items Table -->
+                        <div class="mb-12">
+                            <table class="w-full">
+                                <thead>
+                                    <tr class="text-[10px] font-black text-gray-400 uppercase tracking-widest text-left border-b border-gray-100">
+                                        <th class="pb-4">Deskripsi Perbaikan / Item</th>
+                                        <th class="pb-4 text-center">Qty</th>
+                                        <th class="pb-4 text-right">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-50">
+                                    <!-- Jasa Servis -->
+                                    <tr>
+                                        <td class="py-6">
+                                            <p class="font-black text-[#14325a] text-sm mb-1">Jasa Perbaikan / Pengecekan</p>
+                                            <p class="text-[10px] font-bold text-gray-400 italic">Biaya jasa teknisi profesional</p>
+                                        </td>
+                                        <td class="py-6 text-center font-bold text-gray-600 text-sm">1</td>
+                                        <td class="py-6 text-right font-black text-[#14325a] text-sm">Rp {{ number_format($service->biaya_jasa, 0, ',', '.') }}</td>
+                                    </tr>
+
+                                    <!-- Spareparts -->
+                                    @foreach($service->details as $detail)
+                                    <tr>
+                                        <td class="py-6">
+                                            <p class="font-black text-[#14325a] text-sm mb-1">{{ $detail->sparepart->nama_sparepart }}</p>
+                                            <p class="text-[10px] font-bold text-gray-400 italic">Harga satuan: Rp {{ number_format($detail->harga_satuan, 0, ',', '.') }}</p>
+                                        </td>
+                                        <td class="py-6 text-center font-bold text-gray-600 text-sm">{{ $detail->jumlah }}</td>
+                                        <td class="py-6 text-right font-black text-[#14325a] text-sm">Rp {{ number_format($detail->subtotal, 0, ',', '.') }}</td>
+                                    </tr>
+                                    @endforeach
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="2" class="pt-10 text-right">
+                                            <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Total Pembayaran</p>
+                                        </td>
+                                        <td class="pt-10 text-right">
+                                            <p class="text-3xl font-black text-blue-600 tracking-tighter">Rp {{ number_format($service->total_biaya, 0, ',', '.') }}</p>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+
+                        <!-- Footer Note -->
+                        <div class="bg-gray-50 rounded-3xl p-8 flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-blue-500 shadow-sm mr-4">
+                                    <i class="fa-solid fa-shield-halved"></i>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Garansi Layanan</p>
+                                    <p class="text-xs font-black text-[#14325a]">
+                                        @if($service->warranty)
+                                            Berlaku s/d {{ $service->tanggal_selesai->addDays($service->warranty->durasi_hari)->format('d M Y') }}
+                                        @else
+                                            Tidak Ada Garansi
+                                        @endif
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-[9px] font-bold text-gray-400 uppercase italic leading-tight">Nota ini adalah bukti pembayaran sah<br>Simpan nota ini untuk klaim garansi.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modal Actions -->
+                    <div class="px-10 pb-16 flex gap-4">
+                        <button onclick="window.print()" class="flex-1 bg-[#14325a] text-white py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] hover:bg-blue-600 transition-all flex items-center justify-center">
+                            <i class="fa-solid fa-print mr-3"></i> Cetak Nota
+                        </button>
+                        <button onclick="document.getElementById('modal-nota').classList.add('hidden')" class="flex-1 bg-gray-50 text-gray-400 py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] hover:bg-gray-100 transition-all">
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #printable-nota, #printable-nota * { visibility: visible; }
+            #printable-nota { position: absolute; left: 0; top: 0; width: 100%; }
+        }
+    </style>
+    @endif
 </x-customer-layout>

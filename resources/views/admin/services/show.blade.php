@@ -11,15 +11,31 @@
         </div>
         
         <div>
-            @if($service->status === 'pending')
-                <span class="bg-yellow-50 text-yellow-600 px-4 py-2 rounded-xl text-[13px] font-bold border border-yellow-200 uppercase tracking-widest"><i class="fa-regular fa-clock bg-yellow-100 p-1 rounded-md mr-2"></i> Pending</span>
-            @elseif($service->status === 'proses')
-                <span class="bg-blue-50 text-blue-600 px-4 py-2 rounded-xl text-[13px] font-bold border border-blue-200 uppercase tracking-widest"><i class="fa-solid fa-spinner bg-blue-100 p-1 rounded-md mr-2"></i> Proses</span>
-            @elseif($service->status === 'selesai')
-                <span class="bg-green-50 text-green-600 px-4 py-2 rounded-xl text-[13px] font-bold border border-green-200 uppercase tracking-widest"><i class="fa-solid fa-check bg-green-100 p-1 rounded-md mr-2"></i> Selesai</span>
-            @else
-                <span class="bg-red-50 text-red-600 px-4 py-2 rounded-xl text-[13px] font-bold border border-red-200 uppercase tracking-widest"><i class="fa-solid fa-xmark bg-red-100 p-1 rounded-md mr-2"></i> Batal</span>
-            @endif
+            @php
+                $statusIcons = [
+                    'pending' => 'fa-regular fa-clock bg-orange-100',
+                    'penugasan' => 'fa-solid fa-user-plus bg-indigo-100',
+                    'pemeriksaan' => 'fa-solid fa-microscope bg-cyan-100',
+                    'perbaikan' => 'fa-solid fa-screwdriver-wrench bg-blue-100',
+                    'sparepart' => 'fa-solid fa-gears bg-purple-100',
+                    'selesai' => 'fa-solid fa-check bg-green-100',
+                    'batal' => 'fa-solid fa-xmark bg-red-100',
+                ];
+                $color = $service->status_color;
+                $statusClasses = [
+                    'orange' => 'bg-orange-50 text-orange-600 border-orange-200',
+                    'indigo' => 'bg-indigo-50 text-indigo-600 border-indigo-200',
+                    'cyan' => 'bg-cyan-50 text-cyan-600 border-cyan-200',
+                    'blue' => 'bg-blue-50 text-blue-600 border-blue-200',
+                    'purple' => 'bg-purple-50 text-purple-600 border-purple-200',
+                    'emerald' => 'bg-green-50 text-green-600 border-green-200',
+                    'red' => 'bg-red-50 text-red-600 border-red-200',
+                ];
+            @endphp
+            <span class="{{ $statusClasses[$color] ?? 'bg-gray-50 text-gray-600 border-gray-200' }} px-4 py-2 rounded-xl text-[13px] font-bold border uppercase tracking-widest flex items-center">
+                <i class="{{ $statusIcons[$service->status] ?? 'fa-solid fa-info bg-gray-100' }} p-1 rounded-md mr-2"></i> 
+                {{ $service->status_label }}
+            </span>
         </div>
     </div>
 
@@ -135,8 +151,11 @@
                                         <i class="fa-solid fa-bars-progress text-gray-400"></i>
                                     </div>
                                     <select name="status" class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#0f76cd] focus:border-[#0f76cd] block pl-10 pr-10 py-3 outline-none font-medium appearance-none">
-                                        <option value="pending" {{ $service->status == 'pending' ? 'selected' : '' }}>Pending</option>
-                                        <option value="proses" {{ $service->status == 'proses' ? 'selected' : '' }}>Proses Teknisi</option>
+                                        <option value="pending" {{ $service->status == 'pending' ? 'selected' : '' }}>Pending (Menunggu)</option>
+                                        <option value="penugasan" {{ $service->status == 'penugasan' ? 'selected' : '' }}>Penugasan Teknisi</option>
+                                        <option value="pemeriksaan" {{ $service->status == 'pemeriksaan' ? 'selected' : '' }}>Pemeriksaan Teknisi</option>
+                                        <option value="perbaikan" {{ $service->status == 'perbaikan' ? 'selected' : '' }}>Perbaikan Teknisi</option>
+                                        <option value="sparepart" {{ $service->status == 'sparepart' ? 'selected' : '' }}>Pergantian Sparepart</option>
                                         <option value="selesai" {{ $service->status == 'selesai' ? 'selected' : '' }}>Selesai</option>
                                         <option value="batal" {{ $service->status == 'batal' ? 'selected' : '' }}>Batal</option>
                                     </select>

@@ -216,7 +216,7 @@
         </div>
         
         <!-- Pagination -->
-        @if($spareparts->hasPages())
+        @if($spareparts->total() > 0)
         <div class="px-6 py-4 border-t border-gray-50 bg-white">
             {{ $spareparts->links('components.custom-pagination') }}
         </div>

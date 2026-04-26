@@ -35,7 +35,7 @@ class ServiceController extends Controller
     {
         $services = Service::where('customer_id', Auth::id())
             ->latest()
-            ->paginate(10);
+            ->paginate(5);
         return view('customer.services.index', compact('services'));
     }
 
@@ -81,12 +81,17 @@ class ServiceController extends Controller
         $this->authorizeCustomer($service);
         $request->validate(['decision' => 'required|in:setuju,tolak']);
 
-        $service->update([
+        $updateData = [
             'persetujuan_biaya' => $request->decision,
-            // If rejected, usually status stays pending or becomes canceled depending on SOP
-        ]);
+        ];
 
-        $msg = $request->decision === 'setuju' ? 'Biaya disetujui. Perbaikan akan segera diproses.' : 'Biaya ditolak.';
+        if ($request->decision === 'tolak') {
+            $updateData['status'] = 'batal';
+        }
+
+        $service->update($updateData);
+
+        $msg = $request->decision === 'setuju' ? 'Biaya disetujui. Teknisi akan segera melanjutkan perbaikan.' : 'Perbaikan dibatalkan.';
         return back()->with('success', $msg);
     }
 
@@ -111,7 +116,7 @@ class ServiceController extends Controller
         $services = Service::where('customer_id', Auth::id())
             ->whereIn('status', ['selesai', 'batal'])
             ->latest()
-            ->paginate(10);
+            ->paginate(5);
         return view('customer.services.history', compact('services'));
     }
 
@@ -122,7 +127,7 @@ class ServiceController extends Controller
             ->whereNotNull('warranty_id')
             ->with('warranty')
             ->latest()
-            ->paginate(10);
+            ->paginate(5);
         return view('customer.services.warranty', compact('services'));
     }
 

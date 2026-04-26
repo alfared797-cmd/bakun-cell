@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Service;
+use App\Models\ServiceDetail;
+use App\Models\ServiceFee;
+use App\Models\Sparepart;
 use App\Models\User;
+use App\Models\Warranty;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -52,8 +56,8 @@ class TechnicianApiController extends Controller
     public function tasks(Request $request)
     {
         $tasks = Service::where('teknisi_id', $request->user()->id)
-            ->whereIn('status', ['pending', 'proses']) // Correct workflow might allow 'pending' if already assigned
-            ->with('customer')
+            ->whereIn('status', ['pending', 'penugasan', 'pemeriksaan', 'perbaikan', 'sparepart'])
+            ->with(['customer', 'details.sparepart', 'serviceFee', 'warranty'])
             ->latest()
             ->get();
 
@@ -70,7 +74,19 @@ class TechnicianApiController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        return response()->json($service->load(['customer', 'details'])); 
+        return response()->json($service->load(['customer', 'details.sparepart', 'warranty'])); 
+    }
+
+    /**
+     * Get Data Sources
+     */
+    public function dataSources()
+    {
+        return response()->json([
+            'spareparts' => Sparepart::all(),
+            'service_fees' => ServiceFee::all(),
+            'warranties' => Warranty::all(),
+        ]);
     }
 
     /**
@@ -83,19 +99,87 @@ class TechnicianApiController extends Controller
         }
 
         $request->validate([
-            'status' => 'required|in:proses,menunggu_sparepart,selesai,pengecekan',
+            'status' => 'required|in:penugasan,pemeriksaan,perbaikan,sparepart,selesai,batal',
             'deskripsi_perbaikan' => 'nullable|string',
+            'service_fee_id' => 'nullable|exists:service_fees,id',
+            'warranty_id' => 'nullable|exists:warranties,id',
+            'is_one_stop' => 'nullable|boolean',
+            'spareparts' => 'nullable|array',
+            'spareparts.*.id' => 'required_with:spareparts|exists:spareparts,id',
+            'spareparts.*.qty' => 'required_with:spareparts|integer|min:1',
         ]);
+
+        $biayaJasa = 0;
+        if ($request->filled('service_fee_id')) {
+            $fee = ServiceFee::find($request->service_fee_id);
+            if ($fee) {
+                $biayaJasa = $fee->harga;
+            }
+        } else {
+            // Keep existing if not provided
+            $biayaJasa = $service->biaya_jasa;
+        }
+
+        $totalBiaya = $biayaJasa;
+
+        // Process spareparts
+        if ($request->has('spareparts')) {
+            // Restore stock for existing details before deleting them
+            $existingDetails = ServiceDetail::where('service_id', $service->id)->get();
+            foreach ($existingDetails as $detail) {
+                $sp = Sparepart::find($detail->sparepart_id);
+                if ($sp) {
+                    $sp->increment('stok', $detail->jumlah);
+                }
+            }
+
+            // Clear existing
+            ServiceDetail::where('service_id', $service->id)->forceDelete();
+            
+            foreach ($request->spareparts as $spData) {
+                $sparepart = Sparepart::find($spData['id']);
+                if ($sparepart) {
+                    // Cek ketersediaan stok
+                    if ($sparepart->stok < $spData['qty']) {
+                        return response()->json([
+                            'message' => 'Stok sparepart ' . $sparepart->nama_sparepart . ' tidak mencukupi. Sisa stok: ' . $sparepart->stok
+                        ], 422);
+                    }
+
+                    $subtotal = $sparepart->harga_jual * $spData['qty'];
+                    ServiceDetail::create([
+                        'service_id' => $service->id,
+                        'sparepart_id' => $sparepart->id,
+                        'jumlah' => $spData['qty'],
+                        'harga_satuan' => $sparepart->harga_jual,
+                        'subtotal' => $subtotal,
+                    ]);
+                    
+                    // Deduct the stock
+                    $sparepart->decrement('stok', $spData['qty']);
+                    
+                    $totalBiaya += $subtotal;
+                }
+            }
+        } else {
+            // If no spareparts array provided (maybe not updated), calculate from existing details
+            $totalBiaya += ServiceDetail::where('service_id', $service->id)->sum('subtotal');
+        }
 
         $service->update([
             'status' => $request->status,
             'deskripsi_perbaikan' => $request->deskripsi_perbaikan,
+            'service_fee_id' => $request->service_fee_id ?? $service->service_fee_id,
+            'warranty_id' => $request->warranty_id ?? $service->warranty_id,
+            'is_one_stop' => $request->has('is_one_stop') ? $request->is_one_stop : $service->is_one_stop,
+            'biaya_jasa' => $biayaJasa,
+            'total_biaya' => $totalBiaya,
             'tanggal_selesai' => $request->status === 'selesai' ? now() : $service->tanggal_selesai,
         ]);
 
         return response()->json([
             'message' => 'Status berhasil diperbarui',
-            'service' => $service
+            'service' => $service->load(['customer', 'details.sparepart', 'warranty'])
         ]);
     }
 
@@ -140,7 +224,7 @@ class TechnicianApiController extends Controller
     {
         $history = Service::where('teknisi_id', $request->user()->id)
             ->where('status', 'selesai')
-            ->with('customer')
+            ->with(['customer', 'details.sparepart', 'serviceFee', 'warranty'])
             ->latest()
             ->limit(50)
             ->get();

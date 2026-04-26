@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\WarrantyController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ServiceFeeController;
 use App\Http\Controllers\Customer\ServiceController as CustomerServiceController;
 
 Route::get('/', function () {
@@ -31,6 +32,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/admin/users/{user}', [UserController::class, 'destroy'])->name('admin.users.destroy');
         
         Route::resource('/admin/spareparts', SparepartController::class)->names('admin.spareparts');
+        Route::resource('/admin/service_fees', ServiceFeeController::class)->names('admin.service_fees');
         Route::resource('/admin/services', AdminServiceController::class)->names('admin.services');
         Route::resource('/admin/warranties', WarrantyController::class)->names('admin.warranties');
         

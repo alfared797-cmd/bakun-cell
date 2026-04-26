@@ -47,6 +47,10 @@
                         <i class="fa-solid fa-box w-5 {{ request()->routeIs('admin.spareparts.*') ? '' : 'opacity-80' }}"></i>
                         <span class="ml-3 {{ request()->routeIs('admin.spareparts.*') ? 'font-semibold' : 'font-medium' }} text-sm">Data Sparepart</span>
                     </a>
+                    <a href="{{ route('admin.service_fees.index') }}" class="flex items-center px-4 py-3 {{ request()->routeIs('admin.service_fees.*') ? 'bg-[#0f76cd] text-white shadow-[0_4px_10px_rgba(15,118,205,0.3)]' : 'text-blue-200 hover:bg-[#1a4175] hover:text-white' }} rounded-xl transition-all">
+                        <i class="fa-solid fa-tags w-5 {{ request()->routeIs('admin.service_fees.*') ? '' : 'opacity-80' }}"></i>
+                        <span class="ml-3 {{ request()->routeIs('admin.service_fees.*') ? 'font-semibold' : 'font-medium' }} text-sm">Data Biaya Jasa</span>
+                    </a>
                     <a href="{{ route('admin.services.index') }}" class="flex items-center px-4 py-3 {{ request()->routeIs('admin.services.*') ? 'bg-[#0f76cd] text-white shadow-[0_4px_10px_rgba(15,118,205,0.3)]' : 'text-blue-200 hover:bg-[#1a4175] hover:text-white' }} rounded-xl transition-all">
                         <i class="fa-solid fa-clipboard-list w-5 {{ request()->routeIs('admin.services.*') ? '' : 'opacity-80' }}"></i>
                         <span class="ml-3 {{ request()->routeIs('admin.services.*') ? 'font-semibold' : 'font-medium' }} text-sm">Transaksi Servis</span>

@@ -48,15 +48,19 @@
                             </td>
                             <td class="px-6 py-6">
                                 @php
+                                    $color = $service->status_color;
                                     $statusClasses = [
-                                        'pending' => 'bg-orange-50 text-orange-600 border-orange-100',
-                                        'proses' => 'bg-blue-50 text-blue-600 border-blue-100',
-                                        'selesai' => 'bg-emerald-50 text-emerald-600 border-emerald-100',
-                                        'batal' => 'bg-red-50 text-red-600 border-red-100',
+                                        'orange' => 'bg-orange-50 text-orange-600 border-orange-200',
+                                        'indigo' => 'bg-indigo-50 text-indigo-600 border-indigo-200',
+                                        'cyan' => 'bg-cyan-50 text-cyan-600 border-cyan-200',
+                                        'blue' => 'bg-blue-50 text-blue-600 border-blue-200',
+                                        'purple' => 'bg-purple-50 text-purple-600 border-purple-200',
+                                        'emerald' => 'bg-green-50 text-green-600 border-green-200',
+                                        'red' => 'bg-red-50 text-red-600 border-red-200',
                                     ];
                                 @endphp
-                                <span class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border {{ $statusClasses[$service->status] ?? 'bg-gray-100 text-gray-600' }}">
-                                    {{ $service->status }}
+                                <span class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border {{ $statusClasses[$color] ?? 'bg-gray-100 text-gray-600 border-gray-200' }}">
+                                    {{ $service->status_label }}
                                 </span>
                             </td>
                             <td class="px-6 py-6 text-right">
@@ -78,9 +82,9 @@
                 </tbody>
             </table>
         </div>
-        @if($services->hasPages())
-            <div class="px-8 py-6 bg-gray-50/50 border-t border-gray-50">
-                {{ $services->links() }}
+        @if($services->total() > 0)
+            <div class="px-6 py-4 border-t border-gray-50 bg-white">
+                {{ $services->links('components.custom-pagination') }}
             </div>
         @endif
     </div>

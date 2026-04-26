@@ -1,6 +1,7 @@
-@if ($paginator->hasPages())
+@if ($paginator->total() > 0)
     <nav class="flex items-center justify-between" role="navigation" aria-label="Pagination Navigation">
-        <!-- Mobile/Small screen view -->
+        <!-- Mobile/Small screen view (Only show if multiple pages) -->
+        @if ($paginator->hasPages())
         <div class="flex justify-between flex-1 sm:hidden">
             @if ($paginator->onFirstPage())
                 <span class="relative inline-flex items-center px-4 py-2 text-sm font-bold text-gray-400 bg-gray-50 border border-gray-200 cursor-not-allowed rounded-xl">
@@ -22,9 +23,10 @@
                 </span>
             @endif
         </div>
+        @endif
 
         <!-- Desktop View -->
-        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+        <div class="{{ $paginator->hasPages() ? 'hidden sm:flex-1 sm:flex sm:items-center sm:justify-between' : 'w-full flex items-center justify-between' }}">
             <div>
                 <p class="text-sm text-gray-500 font-medium">
                     Menampilkan
@@ -37,6 +39,7 @@
                 </p>
             </div>
 
+            @if ($paginator->hasPages())
             <div>
                 <span class="relative z-0 inline-flex shadow-sm rounded-xl space-x-1 p-1 bg-gray-50/50 border border-gray-100">
                     {{-- Previous Page Link --}}
@@ -91,6 +94,7 @@
                     @endif
                 </span>
             </div>
+            @endif
         </div>
     </nav>
 @endif

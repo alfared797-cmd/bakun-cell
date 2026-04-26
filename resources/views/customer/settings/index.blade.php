@@ -1,18 +1,18 @@
-<x-customer-layout title="Pengaturan Akun">
+<x-customer-layout title="Profile Customer">
     <div class="mb-10">
-        <h2 class="text-3xl font-bold text-[#14325a] mb-2">Pengaturan</h2>
+        <h2 class="text-3xl font-bold text-[#14325a] mb-2">Profile Customer</h2>
         <p class="text-gray-500 font-medium">Kelola profil akun, keamanan, dan informasi sistem Anda.</p>
     </div>
 
     <div class="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-8">
-        <!-- Pengaturan Profil Card -->
+        <!-- Profile Customer Card -->
         <div class="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden flex flex-col">
             <div class="p-8 border-b border-gray-50 flex items-center">
                 <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-xl mr-4">
                     <i class="fa-solid fa-user"></i>
                 </div>
                 <div>
-                    <h3 class="font-bold text-[#14325a]">Pengaturan Profil</h3>
+                    <h3 class="font-bold text-[#14325a]">Profile Customer</h3>
                     <p class="text-[11px] text-gray-400 font-bold uppercase tracking-widest leading-none mt-1">Nama, nomor telepon, dan info akun</p>
                 </div>
             </div>

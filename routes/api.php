@@ -11,6 +11,7 @@ Route::post('/technician/login', [TechnicianApiController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('technician')->group(function () {
         Route::get('/tasks', [TechnicianApiController::class, 'tasks']);
+        Route::get('/data-sources', [TechnicianApiController::class, 'dataSources']);
         Route::get('/tasks/{service}', [TechnicianApiController::class, 'taskDetail']);
         Route::patch('/tasks/{service}/status', [TechnicianApiController::class, 'updateStatus']);
         Route::post('/tasks/{service}/photos', [TechnicianApiController::class, 'uploadPhotos']);

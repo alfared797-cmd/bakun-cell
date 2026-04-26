@@ -71,15 +71,21 @@
                         <td class="px-6 py-4 text-gray-500 font-medium text-[13px]">{{ $service->jenis_perangkat }}</td>
                         <td class="px-6 py-4 text-gray-500 text-[13px]">{{ optional($service->teknisi)->name ?? '-' }}</td>
                         <td class="px-6 py-4 text-center">
-                            @if($service->status === 'pending')
-                                <span class="bg-yellow-50 text-yellow-600 px-3 py-1 rounded-lg text-[11px] font-bold border border-yellow-200 uppercase">Pending</span>
-                            @elseif($service->status === 'proses')
-                                <span class="bg-blue-50 text-blue-600 px-3 py-1 rounded-lg text-[11px] font-bold border border-blue-200 uppercase">Proses</span>
-                            @elseif($service->status === 'selesai')
-                                <span class="bg-green-50 text-green-600 px-3 py-1 rounded-lg text-[11px] font-bold border border-green-200 uppercase">Selesai</span>
-                            @else
-                                <span class="bg-red-50 text-red-600 px-3 py-1 rounded-lg text-[11px] font-bold border border-red-200 uppercase">Batal</span>
-                            @endif
+                            @php
+                                $color = $service->status_color;
+                                $statusClasses = [
+                                    'orange' => 'bg-orange-50 text-orange-600 border-orange-200',
+                                    'indigo' => 'bg-indigo-50 text-indigo-600 border-indigo-200',
+                                    'cyan' => 'bg-cyan-50 text-cyan-600 border-cyan-200',
+                                    'blue' => 'bg-blue-50 text-blue-600 border-blue-200',
+                                    'purple' => 'bg-purple-50 text-purple-600 border-purple-200',
+                                    'emerald' => 'bg-green-50 text-green-600 border-green-200',
+                                    'red' => 'bg-red-50 text-red-600 border-red-200',
+                                ];
+                            @endphp
+                            <span class="{{ $statusClasses[$color] ?? 'bg-gray-50 text-gray-600 border-gray-200' }} px-3 py-1 rounded-lg text-[11px] font-bold border uppercase tracking-wider">
+                                {{ $service->status_label }}
+                            </span>
                         </td>
                         <td class="px-6 py-4 text-right font-extrabold text-gray-800 text-[13px]">
                             Rp {{ number_format($service->total_biaya, 0, ',', '.') }}
