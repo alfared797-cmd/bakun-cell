@@ -74,7 +74,12 @@ class TechnicianApiController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        return response()->json($service->load(['customer', 'details.sparepart', 'warranty'])); 
+        // Automatic status update to 'pemeriksaan' if it's currently 'penugasan'
+        if ($service->status === 'penugasan') {
+            $service->update(['status' => 'pemeriksaan']);
+        }
+
+        return response()->json($service->load(['customer', 'details.sparepart', 'serviceFees', 'warranty'])); 
     }
 
     /**
@@ -101,7 +106,8 @@ class TechnicianApiController extends Controller
         $request->validate([
             'status' => 'required|in:penugasan,pemeriksaan,perbaikan,sparepart,selesai,batal',
             'deskripsi_perbaikan' => 'nullable|string',
-            'service_fee_id' => 'nullable|exists:service_fees,id',
+            'service_fee_ids' => 'nullable|array',
+            'service_fee_ids.*' => 'exists:service_fees,id',
             'warranty_id' => 'nullable|exists:warranties,id',
             'is_one_stop' => 'nullable|boolean',
             'spareparts' => 'nullable|array',
@@ -110,14 +116,16 @@ class TechnicianApiController extends Controller
         ]);
 
         $biayaJasa = 0;
-        if ($request->filled('service_fee_id')) {
-            $fee = ServiceFee::find($request->service_fee_id);
-            if ($fee) {
-                $biayaJasa = $fee->harga;
-            }
+        $estimasiWaktu = 0;
+        if ($request->has('service_fee_ids')) {
+            $service->serviceFees()->sync($request->service_fee_ids);
+            $fees = ServiceFee::whereIn('id', $request->service_fee_ids)->get();
+            $biayaJasa = $fees->sum('harga');
+            $estimasiWaktu = $fees->sum('estimasi_waktu');
         } else {
-            // Keep existing if not provided
-            $biayaJasa = $service->biaya_jasa;
+            // Calculate from existing if not provided
+            $biayaJasa = $service->serviceFees()->sum('harga');
+            $estimasiWaktu = $service->serviceFees()->sum('estimasi_waktu');
         }
 
         $totalBiaya = $biayaJasa;
@@ -169,17 +177,18 @@ class TechnicianApiController extends Controller
         $service->update([
             'status' => $request->status,
             'deskripsi_perbaikan' => $request->deskripsi_perbaikan,
-            'service_fee_id' => $request->service_fee_id ?? $service->service_fee_id,
             'warranty_id' => $request->warranty_id ?? $service->warranty_id,
             'is_one_stop' => $request->has('is_one_stop') ? $request->is_one_stop : $service->is_one_stop,
             'biaya_jasa' => $biayaJasa,
             'total_biaya' => $totalBiaya,
+            'estimasi_waktu' => $estimasiWaktu,
             'tanggal_selesai' => $request->status === 'selesai' ? now() : $service->tanggal_selesai,
+            'is_selesai_notified' => ($request->status === 'selesai' && $service->status !== 'selesai') ? false : $service->is_selesai_notified,
         ]);
 
         return response()->json([
             'message' => 'Status berhasil diperbarui',
-            'service' => $service->load(['customer', 'details.sparepart', 'warranty'])
+            'service' => $service->load(['customer', 'details.sparepart', 'serviceFees', 'warranty'])
         ]);
     }
 

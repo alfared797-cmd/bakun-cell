@@ -102,7 +102,13 @@
 
                         <div class="mt-10 pt-8 border-t border-gray-200/50">
                             <p class="text-[9px] font-black text-gray-300 uppercase tracking-widest mb-2">Validitas Sertifikat</p>
-                            <p class="text-xs font-bold text-gray-400">{{ $service->tanggal_selesai->format('d M Y') }} - {{ $endDate->format('d M Y') }}</p>
+                            <p class="text-xs font-bold text-gray-400">
+                                @if($service->tanggal_selesai && $endDate)
+                                    {{ $service->tanggal_selesai->format('d M Y') }} - {{ $endDate->format('d M Y') }}
+                                @else
+                                    Data belum lengkap
+                                @endif
+                            </p>
                         </div>
                     </div>
                 </div>

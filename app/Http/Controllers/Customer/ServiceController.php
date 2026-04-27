@@ -73,6 +73,12 @@ class ServiceController extends Controller
     public function show(Service $service)
     {
         $this->authorizeCustomer($service);
+        
+        // Mark notification as read if it was completed
+        if ($service->status === 'selesai' && !$service->is_selesai_notified) {
+            $service->update(['is_selesai_notified' => true]);
+        }
+        
         return view('customer.services.show', compact('service'));
     }
 

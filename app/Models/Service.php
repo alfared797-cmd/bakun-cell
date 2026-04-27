@@ -10,6 +10,23 @@ class Service extends Model
 {
     use HasFactory, SoftDeletes;
 
+    protected static function booted()
+    {
+        static::updated(function ($service) {
+            // Jika status berubah menjadi 'batal'
+            if ($service->isDirty('status') && $service->status === 'batal') {
+                foreach ($service->details as $detail) {
+                    if ($detail->sparepart_id) {
+                        $sparepart = \App\Models\Sparepart::find($detail->sparepart_id);
+                        if ($sparepart) {
+                            $sparepart->increment('stok', $detail->jumlah);
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     protected $fillable = [
         'customer_id',
         'teknisi_id',
@@ -29,12 +46,14 @@ class Service extends Model
         'tanggal_selesai',
         'biaya_jasa',
         'total_biaya',
+        'estimasi_waktu',
         'persetujuan_biaya',
         'rating',
         'ulasan',
         'warranty_id',
         'foto_sebelum',
         'foto_sesudah',
+        'is_selesai_notified',
     ];
 
     protected $casts = [
@@ -56,6 +75,11 @@ class Service extends Model
     public function serviceFee()
     {
         return $this->belongsTo(ServiceFee::class, 'service_fee_id');
+    }
+
+    public function serviceFees()
+    {
+        return $this->belongsToMany(ServiceFee::class, 'service_service_fee');
     }
 
     public function details()

@@ -118,10 +118,64 @@
                 </div>
 
                 <div class="flex items-center space-x-4">
-                    <button class="w-11 h-11 bg-white border border-gray-100 rounded-2xl flex items-center justify-center text-gray-400 hover:text-blue-500 hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300 relative group">
-                        <i class="fa-solid fa-bell text-lg"></i>
-                        <span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 bg-orange-500 border-2 border-white rounded-full group-hover:animate-ping"></span>
-                    </button>
+                    @php
+                        $unreadServices = \App\Models\Service::where('customer_id', auth()->id())
+                            ->where('status', 'selesai')
+                            ->where('is_selesai_notified', false)
+                            ->latest()
+                            ->get();
+                        $unreadCount = $unreadServices->count();
+                    @endphp
+
+                    <div class="relative" x-data="{ openNotif: false }">
+                        <button @click="openNotif = !openNotif" class="w-11 h-11 bg-white border border-gray-100 rounded-2xl flex items-center justify-center text-gray-400 hover:text-blue-500 hover:shadow-xl hover:shadow-blue-500/10 transition-all duration-300 relative group">
+                            <i class="fa-solid fa-bell text-lg"></i>
+                            @if($unreadCount > 0)
+                                <span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 bg-orange-500 border-2 border-white rounded-full group-hover:animate-ping"></span>
+                            @endif
+                        </button>
+                        
+                        <!-- Dropdown -->
+                        <div x-show="openNotif" 
+                             x-cloak
+                             @click.away="openNotif = false" 
+                             x-transition:enter="transition ease-out duration-200"
+                             x-transition:enter-start="opacity-0 translate-y-1"
+                             x-transition:enter-end="opacity-100 translate-y-0"
+                             class="absolute right-0 mt-3 w-80 bg-white rounded-3xl shadow-2xl border border-gray-100 py-6 z-50 overflow-hidden">
+                            
+                            <div class="px-6 pb-4 border-b border-gray-50 flex items-center justify-between">
+                                <h4 class="font-black text-[#14325a] text-sm uppercase tracking-widest">Notifikasi</h4>
+                                @if($unreadCount > 0)
+                                    <span class="bg-orange-100 text-orange-600 text-[10px] font-black px-2 py-0.5 rounded-full">{{ $unreadCount }} Baru</span>
+                                @endif
+                            </div>
+
+                            <div class="max-h-96 overflow-y-auto custom-scrollbar">
+                                @forelse($unreadServices as $us)
+                                    <a href="{{ route('customer.services.show', $us->id) }}" class="block px-6 py-4 hover:bg-blue-50 transition-colors border-b border-gray-50 last:border-0">
+                                        <div class="flex items-start">
+                                            <div class="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center text-green-600 mr-4 shrink-0">
+                                                <i class="fa-solid fa-check-double text-xs"></i>
+                                            </div>
+                                            <div>
+                                                <p class="text-[13px] font-black text-[#14325a] leading-tight mb-1">Servis Selesai!</p>
+                                                <p class="text-[11px] text-gray-500 font-medium leading-snug">Unit {{ $us->jenis_perangkat }} (#{{ $us->no_referensi }}) telah selesai diperbaiki.</p>
+                                                <p class="text-[9px] text-blue-400 font-bold uppercase tracking-tighter mt-2">{{ $us->updated_at->diffForHumans() }}</p>
+                                            </div>
+                                        </div>
+                                    </a>
+                                @empty
+                                    <div class="py-12 text-center">
+                                        <div class="w-12 h-12 bg-gray-50 rounded-2xl flex items-center justify-center text-gray-300 mx-auto mb-3">
+                                            <i class="fa-solid fa-bell-slash text-xl"></i>
+                                        </div>
+                                        <p class="text-xs font-bold text-gray-400 uppercase tracking-widest">Tidak ada notifikasi</p>
+                                    </div>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </header>
 

@@ -172,10 +172,12 @@
                                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                         <i class="fa-solid fa-user-gear text-gray-400"></i>
                                     </div>
-                                    <select name="teknisi_id" class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#0f76cd] focus:border-[#0f76cd] block pl-10 pr-10 py-3 outline-none font-medium appearance-none">
+                                    <select name="teknisi_id" class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#0f76cd] focus:border-[#0f76cd] block pl-10 pr-10 py-3 outline-none font-bold appearance-none">
                                         <option value="">-- Belum Ditugaskan --</option>
                                         @foreach($teknisis as $teknisi)
-                                            <option value="{{ $teknisi->id }}" {{ $service->teknisi_id == $teknisi->id ? 'selected' : '' }}>{{ $teknisi->name }}</option>
+                                            <option value="{{ $teknisi->id }}" {{ $service->teknisi_id == $teknisi->id ? 'selected' : '' }}>
+                                                {{ $teknisi->name }} — (Antrean: {{ $teknisi->active_tasks_count }} Tugas Aktif)
+                                            </option>
                                         @endforeach
                                     </select>
                                     <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none">

@@ -79,14 +79,14 @@
 
                     @if($service->serviceFee || $service->is_one_stop)
                     <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6 p-8 bg-blue-50/30 rounded-[32px] border border-blue-100/50">
-                        @if($service->serviceFee)
+                        @if($service->estimasi_waktu > 0)
                         <div class="flex items-center">
                             <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-blue-500 shadow-sm mr-4">
                                 <i class="fa-solid fa-clock"></i>
                             </div>
                             <div>
                                 <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Estimasi Pengerjaan</p>
-                                <p class="font-black text-[#14325a]">{{ $service->serviceFee->estimasi_waktu }} Menit</p>
+                                <p class="font-black text-[#14325a]">{{ $service->estimasi_waktu }} Menit</p>
                             </div>
                         </div>
                         @endif
@@ -108,7 +108,7 @@
             </div>
 
             <!-- Estimate Confirmation Logic -->
-            @if($service->service_fee_id && $service->persetujuan_biaya == 'pending' && !in_array($service->status, ['selesai', 'batal']))
+            @if(($service->service_fee_id || $service->serviceFees->count() > 0) && $service->persetujuan_biaya == 'pending' && !in_array($service->status, ['selesai', 'batal']))
             <div class="bg-gradient-to-br from-blue-50 to-white rounded-[40px] border-2 border-blue-100 p-10 md:p-14 shadow-xl shadow-blue-500/5 relative overflow-hidden">
                 <div class="absolute right-[-2%] top-[-10%] opacity-5">
                     <i class="fa-solid fa-file-invoice-dollar text-[200px]"></i>
@@ -126,10 +126,10 @@
                                 <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Total Biaya</p>
                                 <p class="text-xl font-black text-[#14325a]">Rp {{ number_format($service->total_biaya, 0, ',', '.') }}</p>
                             </div>
-                            @if($service->serviceFee)
+                            @if($service->estimasi_waktu > 0)
                             <div class="bg-white px-6 py-4 rounded-2xl border border-blue-100 shadow-sm">
                                 <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Estimasi Waktu</p>
-                                <p class="text-xl font-black text-[#14325a]">{{ $service->serviceFee->estimasi_waktu }} Menit</p>
+                                <p class="text-xl font-black text-[#14325a]">{{ $service->estimasi_waktu }} Menit</p>
                             </div>
                             @endif
                         </div>
@@ -259,13 +259,14 @@
                     </div>
 
                     <div class="relative flex items-start group">
-                        <div class="z-10 w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg {{ $service->status == 'proses' || $service->status == 'selesai' ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-400' }}">
-                            <i class="fa-solid fa-gears text-sm {{ $service->status == 'proses' ? 'animate-spin-slow' : '' }}"></i>
+                        <div class="z-10 w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg {{ in_array($service->status, ['perbaikan', 'sparepart', 'selesai']) ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-400' }}">
+                            <i class="fa-solid fa-gears text-sm {{ in_array($service->status, ['perbaikan', 'sparepart']) ? 'animate-spin-slow' : '' }}"></i>
                         </div>
                         <div class="ml-6 flex-1">
                             <h5 class="text-sm font-black text-[#14325a] mb-1">Sedang Dikerjakan</h5>
                             <p class="text-[10px] text-gray-400 font-bold uppercase italic">
-                                @if($service->status == 'proses') Dalam Pengerjaan
+                                @if($service->status == 'perbaikan') Sedang Diperbaiki
+                                @elseif($service->status == 'sparepart') Tunggu Sparepart
                                 @elseif($service->status == 'selesai') Selesai Dikerjakan
                                 @else Belum Dimulai @endif
                             </p>

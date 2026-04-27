@@ -51,7 +51,11 @@ class ServiceController extends Controller
     public function show(Service $service)
     {
         $service->load(['customer', 'teknisi', 'details', 'warranty']);
-        $teknisis = \App\Models\User::where('role', 'teknisi')->get();
+        $teknisis = \App\Models\User::where('role', 'teknisi')
+            ->withCount(['services as active_tasks_count' => function ($query) {
+                $query->whereIn('status', ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart']);
+            }])
+            ->get();
         $warranties = \App\Models\Warranty::all();
         $spareparts = \App\Models\Sparepart::all(); // Assuming there is a Sparepart model
 
@@ -74,8 +78,13 @@ class ServiceController extends Controller
             'deskripsi_perbaikan' => 'nullable|string',
         ]);
 
-        if (isset($validated['status']) && $validated['status'] == 'selesai' && !$service->tanggal_selesai) {
-            $validated['tanggal_selesai'] = now();
+        if (isset($validated['status']) && $validated['status'] == 'selesai') {
+            if (!$service->tanggal_selesai) {
+                $validated['tanggal_selesai'] = now();
+            }
+            if ($service->status != 'selesai') {
+                $validated['is_selesai_notified'] = false; // Mark as unread for customer
+            }
         }
 
         // Calculate total_biaya based on details and biaya_jasa
