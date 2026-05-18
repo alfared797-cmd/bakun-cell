@@ -58,6 +58,8 @@
                             <option value="service" {{ (isset($type) && $type == 'service') ? 'selected' : '' }}>Servis Transaksi</option>
                             <option value="sparepart" {{ (isset($type) && $type == 'sparepart') ? 'selected' : '' }}>Inventaris Sparepart</option>
                             <option value="user" {{ (isset($type) && $type == 'user') ? 'selected' : '' }}>Data Pengguna</option>
+                            <option value="teknisi" {{ (isset($type) && $type == 'teknisi') ? 'selected' : '' }}>Kinerja Teknisi</option>
+                            <option value="garansi" {{ (isset($type) && $type == 'garansi') ? 'selected' : '' }}>Laporan Klaim Garansi</option>
                         </select>
                         <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
                     </div>
@@ -84,9 +86,9 @@
             </div>
 
             <!-- Additional Filters (Conditional) -->
-            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mt-4" x-show="type === 'service' || type === 'user'" x-transition>
-                <div class="flex flex-col" x-show="type === 'service'">
-                    <label class="text-[12px] font-extrabold text-[#14325a] mb-2 uppercase tracking-wide">Status Servis</label>
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mt-4" x-show="type === 'service' || type === 'user' || type === 'garansi'" x-transition>
+                <div class="flex flex-col" x-show="type === 'service' || type === 'garansi'">
+                    <label class="text-[12px] font-extrabold text-[#14325a] mb-2 uppercase tracking-wide">Status</label>
                     <div class="relative">
                         <select name="status" class="w-full pl-4 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl text-[14px] font-bold text-gray-700 appearance-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer">
                             <option value="all">Semua Status</option>
@@ -169,6 +171,20 @@
                             <th class="px-6 py-4">Role</th>
                             <th class="px-6 py-4">Phone</th>
                             <th class="px-6 py-4">Join Date</th>
+                        @elseif($type === 'teknisi')
+                            <th class="px-6 py-4">Nama Teknisi</th>
+                            <th class="px-6 py-4">Email</th>
+                            <th class="px-6 py-4 text-center">Total Tugas</th>
+                            <th class="px-6 py-4 text-center">Selesai</th>
+                            <th class="px-6 py-4 text-center">Aktif</th>
+                            <th class="px-6 py-4 text-right">Pendapatan Jasa</th>
+                        @elseif($type === 'garansi')
+                            <th class="px-6 py-4">No. Ref</th>
+                            <th class="px-6 py-4">Pelanggan</th>
+                            <th class="px-6 py-4">Device</th>
+                            <th class="px-6 py-4">Tipe Garansi</th>
+                            <th class="px-6 py-4">Tanggal Klaim</th>
+                            <th class="px-6 py-4 text-center">Status</th>
                         @endif
                     </tr>
                 </thead>
@@ -205,6 +221,30 @@
                                 </td>
                                 <td class="px-6 py-4 text-gray-500">{{ $item->phone ?? '-' }}</td>
                                 <td class="px-6 py-4 text-gray-500 font-medium">{{ $item->created_at->format('d/m/Y') }}</td>
+                            @elseif($type === 'teknisi')
+                                <td class="px-6 py-4 font-bold text-[#14325a]">{{ $item->name }}</td>
+                                <td class="px-6 py-4 text-gray-500">{{ $item->email }}</td>
+                                <td class="px-6 py-4 text-center font-bold text-gray-700">{{ $item->total_tasks }}</td>
+                                <td class="px-6 py-4 text-center font-bold text-emerald-600">{{ $item->completed_tasks }}</td>
+                                <td class="px-6 py-4 text-center font-bold text-blue-600">{{ $item->active_tasks }}</td>
+                                <td class="px-6 py-4 text-right font-extrabold text-[#14325a]">Rp {{ number_format($item->revenue_generated, 0, ',', '.') }}</td>
+                            @elseif($type === 'garansi')
+                                <td class="px-6 py-4 font-extrabold text-[#14325a]">{{ optional($item->originalService)->no_referensi ?? '-' }}</td>
+                                <td class="px-6 py-4 font-bold text-gray-800">{{ optional($item->originalService->customer)->name ?? '-' }}</td>
+                                <td class="px-6 py-4 text-gray-500 font-medium">{{ optional($item->originalService)->jenis_perangkat ?? '-' }}</td>
+                                <td class="px-6 py-4 text-gray-500 font-medium">{{ optional($item->originalService->warranty)->kategori_garansi ?? '-' }}</td>
+                                <td class="px-6 py-4 text-gray-500 font-medium">{{ $item->created_at->format('d M Y H:i') }}</td>
+                                <td class="px-6 py-4 text-center">
+                                    @php
+                                        $isSelesai = ($item->status === 'selesai' || (optional($item->originalService)->status === 'selesai'));
+                                    @endphp
+                                    <span class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase border
+                                        @if($isSelesai) bg-green-50 text-green-600 border-green-200
+                                        @elseif($item->status == 'pending') bg-yellow-50 text-yellow-600 border-yellow-200
+                                        @else bg-blue-50 text-blue-600 border-blue-200 @endif">
+                                        {{ $isSelesai ? 'Selesai' : $item->status }}
+                                    </span>
+                                </td>
                             @endif
                         </tr>
                     @empty

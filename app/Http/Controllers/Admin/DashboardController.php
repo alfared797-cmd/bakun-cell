@@ -13,7 +13,7 @@ class DashboardController extends Controller
     public function index()
     {
         // 1. Stats row
-        $antreanServis = Service::whereIn('status', ['pending', 'proses'])->whereDate('created_at', Carbon::today())->count();
+        $antreanServis = Service::whereNotIn('status', ['selesai', 'batal'])->whereDate('created_at', Carbon::today())->count();
         $totalPendapatan = Service::where('status', 'selesai')->sum('total_biaya');
         $sparepartMenipisCount = Sparepart::where('stok', '<', 5)->count();
         

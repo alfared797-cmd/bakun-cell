@@ -105,9 +105,9 @@
             </table>
         </div>
         
-        @if($warranties->hasPages())
+        @if($warranties->total() > 0)
         <div class="px-6 py-4 border-t border-gray-50 bg-white">
-            {{ $warranties->links() }}
+            {{ $warranties->links('components.custom-pagination') }}
         </div>
         @endif
 

@@ -102,6 +102,7 @@ class Service extends Model
             'sparepart' => 'Pergantian Sparepart',
             'selesai' => 'Selesai',
             'batal' => 'Batal',
+            'claim garansi' => 'Klaim Garansi',
         ][$this->status] ?? $this->status;
     }
 
@@ -115,6 +116,7 @@ class Service extends Model
             'sparepart' => 'purple',
             'selesai' => 'emerald',
             'batal' => 'red',
+            'claim garansi' => 'indigo',
         ][$this->status] ?? 'gray';
     }
 }

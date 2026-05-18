@@ -63,6 +63,20 @@
                     <th>Role</th>
                     <th>Phone</th>
                     <th>Join Date</th>
+                @elseif($type === 'teknisi')
+                    <th>Nama Teknisi</th>
+                    <th>Email</th>
+                    <th>Total Tugas</th>
+                    <th>Selesai</th>
+                    <th>Aktif</th>
+                    <th class="text-right">Pendapatan Jasa</th>
+                @elseif($type === 'garansi')
+                    <th>No. Ref</th>
+                    <th>Pelanggan</th>
+                    <th>Device</th>
+                    <th>Tipe Garansi</th>
+                    <th>Tanggal Klaim</th>
+                    <th>Status</th>
                 @endif
             </tr>
         </thead>
@@ -92,11 +106,30 @@
                         <td>{{ ucfirst($row->role) }}</td>
                         <td>{{ $row->phone ?? '-' }}</td>
                         <td>{{ $row->created_at->format('d/m/Y') }}</td>
+                    @elseif($type === 'teknisi')
+                        <td><strong>{{ $row->name }}</strong></td>
+                        <td>{{ $row->email }}</td>
+                        <td>{{ $row->total_tasks }}</td>
+                        <td>{{ $row->completed_tasks }}</td>
+                        <td>{{ $row->active_tasks }}</td>
+                        <td class="text-right">Rp {{ number_format($row->revenue_generated, 0, ',', '.') }}</td>
+                    @elseif($type === 'garansi')
+                        <td><strong>{{ optional($row->originalService)->no_referensi ?? '-' }}</strong></td>
+                        <td>{{ optional($row->originalService->customer)->name ?? '-' }}</td>
+                        <td>{{ optional($row->originalService)->jenis_perangkat ?? '-' }}</td>
+                        <td>{{ optional($row->originalService->warranty)->kategori_garansi ?? '-' }}</td>
+                        <td>{{ $row->created_at->format('d/m/Y H:i') }}</td>
+                        <td>
+                            @php
+                                $isSelesai = ($row->status === 'selesai' || (optional($row->originalService)->status === 'selesai'));
+                            @endphp
+                            <span class="status-badge status-{{ $isSelesai ? 'selesai' : $row->status }}">{{ $isSelesai ? 'Selesai' : $row->status }}</span>
+                        </td>
                     @endif
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ $type === 'service' ? 7 : ($type === 'sparepart' ? 6 : 5) }}" style="text-align: center; padding: 20px;">
+                    <td colspan="{{ $type === 'service' ? 7 : ($type === 'sparepart' ? 6 : ($type === 'teknisi' ? 6 : ($type === 'garansi' ? 6 : 5))) }}" style="text-align: center; padding: 20px;">
                         Tidak ada data yang ditemukan.
                     </td>
                 </tr>

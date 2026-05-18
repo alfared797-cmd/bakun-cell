@@ -123,12 +123,53 @@
                         <button onclick="window.print()" class="bg-blue-500 hover:bg-blue-600 text-white px-10 py-4 rounded-2xl font-black text-[11px] uppercase tracking-widest transition-all shadow-xl shadow-blue-500/20">
                             <i class="fa-solid fa-print mr-2"></i> Cetak Sertifikat
                         </button>
-                        <a href="https://wa.me/6282335416749?text=Halo%20Bakun%20Cell%2C%20saya%20ingin%20konsultasi%20klaim%20garansi%20untuk%20perangkat%20{{ urlencode($service->jenis_perangkat) }}%20 dengan%20no%20referensi%20%23{{ $service->no_referensi }}" target="_blank" class="bg-white/10 hover:bg-white/20 text-white border border-white/10 px-10 py-4 rounded-2xl font-black text-[11px] uppercase tracking-widest transition-all">
-                            <i class="fa-solid fa-message mr-2"></i> Konsultasi Klaim
-                        </a>
+                        @if(!$isExpired)
+                            @php
+                                $hasPendingClaim = \App\Models\WarrantyClaim::where('service_id', $service->id)->whereIn('status', ['pending', 'diproses'])->exists();
+                            @endphp
+                            @if($hasPendingClaim)
+                                <button disabled class="bg-gray-500 text-white px-10 py-4 rounded-2xl font-black text-[11px] uppercase tracking-widest opacity-70 cursor-not-allowed">
+                                    <i class="fa-solid fa-clock mr-2"></i> Klaim Sedang Diproses
+                                </button>
+                            @else
+                                <button onclick="document.getElementById('claimModal').classList.remove('hidden')" class="bg-white/10 hover:bg-white/20 text-white border border-white/10 px-10 py-4 rounded-2xl font-black text-[11px] uppercase tracking-widest transition-all">
+                                    <i class="fa-solid fa-file-invoice mr-2"></i> Ajukan Klaim Garansi
+                                </button>
+                            @endif
+                        @endif
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Claim Modal -->
+    <div id="claimModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="document.getElementById('claimModal').classList.add('hidden')"></div>
+        <div class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-[30px] p-8 shadow-2xl z-10">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-extrabold text-[#14325a]">Ajukan Klaim Garansi</h3>
+                <button onclick="document.getElementById('claimModal').classList.add('hidden')" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-500 hover:bg-red-50 hover:text-red-500 transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form action="{{ route('customer.services.warranty.claim', $service->id) }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Keluhan / Masalah</label>
+                        <textarea name="keluhan" rows="4" required class="w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Jelaskan kendala yang Anda alami pada perangkat ini..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Foto Perangkat / Bukti</label>
+                        <input type="file" name="foto" accept="image/*" required class="w-full text-sm text-gray-500 file:mr-4 file:py-3 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-[#0f76cd] hover:file:bg-blue-100 transition-colors cursor-pointer border border-gray-200 rounded-2xl p-1 bg-white">
+                        <p class="text-[10px] text-gray-400 mt-2">* Wajib melampirkan foto kondisi perangkat saat ini</p>
+                    </div>
+                    <button type="submit" class="w-full bg-[#14325a] hover:bg-blue-900 text-white font-bold text-sm py-4 rounded-2xl transition-colors shadow-lg shadow-blue-900/20">
+                        Kirim Pengajuan Klaim
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 

@@ -35,6 +35,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('/admin/service_fees', ServiceFeeController::class)->names('admin.service_fees');
         Route::resource('/admin/services', AdminServiceController::class)->names('admin.services');
         Route::resource('/admin/warranties', WarrantyController::class)->names('admin.warranties');
+        Route::get('/admin/warranty-claims', [\App\Http\Controllers\Admin\WarrantyClaimController::class, 'index'])->name('admin.warranty_claims.index');
+        Route::get('/admin/warranty-claims/{warrantyClaim}', [\App\Http\Controllers\Admin\WarrantyClaimController::class, 'show'])->name('admin.warranty_claims.show');
         
         Route::get('/admin/settings', [SettingController::class, 'index'])->name('admin.settings.index');
         Route::patch('/admin/settings/profile', [SettingController::class, 'updateProfile'])->name('admin.settings.update-profile');
@@ -54,6 +56,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/services/history', [CustomerServiceController::class, 'history'])->name('services.history');
         Route::get('/services/warranty', [CustomerServiceController::class, 'warranty'])->name('services.warranty');
         Route::get('/services/warranty/{service}', [CustomerServiceController::class, 'warrantyDetail'])->name('services.warranty_detail');
+        Route::post('/services/warranty/{service}/claim', [CustomerServiceController::class, 'submitWarrantyClaim'])->name('services.warranty.claim');
         Route::get('/services/{service}', [CustomerServiceController::class, 'show'])->name('services.show');
         Route::post('/services/{service}/confirm', [CustomerServiceController::class, 'confirmEstimate'])->name('services.confirm');
         Route::post('/services/{service}/rate', [CustomerServiceController::class, 'rate'])->name('services.rate');

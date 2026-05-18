@@ -15,7 +15,7 @@ class ServiceController extends Controller
     {
         $user = Auth::user();
         $activeServices = Service::where('customer_id', $user->id)
-            ->whereIn('status', ['pending', 'proses'])
+            ->whereNotIn('status', ['selesai', 'batal'])
             ->latest()
             ->get();
             
@@ -145,6 +145,34 @@ class ServiceController extends Controller
         }
         $service->load('warranty', 'teknisi');
         return view('customer.services.warranty_detail', compact('service'));
+    }
+
+    public function submitWarrantyClaim(Request $request, Service $service)
+    {
+        $this->authorizeCustomer($service);
+        
+        $request->validate([
+            'keluhan' => 'required|string',
+            'foto' => 'required|image|max:2048',
+        ]);
+
+        $path = $request->file('foto')->store('warranty_claims/photos', 'public');
+
+        // Create the claim
+        $claim = \App\Models\WarrantyClaim::create([
+            'service_id' => $service->id,
+            'keluhan' => $request->keluhan,
+            'foto' => $path,
+            'status' => 'pending'
+        ]);
+
+        // Update the existing service task for the technician to handle the claim
+        $service->update([
+            'status' => 'claim garansi',
+            'keluhan_utama' => $service->keluhan_utama . "\n\n[KLAIM GARANSI]: " . $request->keluhan,
+        ]);
+
+        return back()->with('success', 'Klaim garansi berhasil diajukan dan telah diteruskan ke teknisi.');
     }
 
     private function authorizeCustomer(Service $service)

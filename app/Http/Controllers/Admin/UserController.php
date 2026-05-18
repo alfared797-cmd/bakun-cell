@@ -11,11 +11,20 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $role = $request->query('role');
+        $search = $request->query('search');
         
         $query = User::query();
         
         if ($role && in_array($role, ['customer', 'teknisi'])) {
             $query->where('role', $role);
+        }
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%");
+            });
         }
 
         $users = $query->latest()->paginate(5)->withQueryString();

@@ -100,6 +100,59 @@ class ReportController extends Controller
             return $query->latest()->get();
         }
 
+        if ($type === 'teknisi') {
+            $query = User::where('role', 'teknisi')
+                ->withCount(['services as total_tasks'])
+                ->withCount(['services as completed_tasks' => function($q) {
+                    $q->where('status', 'selesai');
+                }])
+                ->withCount(['services as active_tasks' => function($q) {
+                    $q->whereIn('status', ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart']);
+                }]);
+            
+            return $query->get()->map(function($teknisi) use ($startDate, $endDate) {
+                $serviceQuery = Service::where('teknisi_id', $teknisi->id)->where('status', 'selesai');
+                if ($startDate) $serviceQuery->whereDate('created_at', '>=', $startDate);
+                if ($endDate) $serviceQuery->whereDate('created_at', '<=', $endDate);
+                
+                $teknisi->revenue_generated = $serviceQuery->sum('biaya_jasa') ?? 0;
+                
+                if ($startDate || $endDate) {
+                    $taskQuery = Service::where('teknisi_id', $teknisi->id);
+                    if ($startDate) $taskQuery->whereDate('created_at', '>=', $startDate);
+                    if ($endDate) $taskQuery->whereDate('created_at', '<=', $endDate);
+                    
+                    $teknisi->total_tasks = (clone $taskQuery)->count();
+                    $teknisi->completed_tasks = (clone $taskQuery)->where('status', 'selesai')->count();
+                    $teknisi->active_tasks = (clone $taskQuery)->whereIn('status', ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart'])->count();
+                }
+                
+                return $teknisi;
+            });
+        }
+
+        if ($type === 'garansi') {
+            $query = \App\Models\WarrantyClaim::with(['originalService.customer', 'originalService.warranty']);
+            if ($startDate) $query->whereDate('created_at', '>=', $startDate);
+            if ($endDate) $query->whereDate('created_at', '<=', $endDate);
+            if ($status && $status !== 'all') {
+                if ($status === 'selesai') {
+                    $query->where(function($q) {
+                        $q->where('status', 'selesai')
+                          ->orWhereHas('originalService', function($sq) {
+                              $sq->where('status', 'selesai');
+                          });
+                    });
+                } else {
+                    $query->where('status', $status)
+                          ->whereHas('originalService', function($sq) {
+                              $sq->where('status', '!=', 'selesai');
+                          });
+                }
+            }
+            return $query->latest()->get();
+        }
+
         return collect();
     }
 }

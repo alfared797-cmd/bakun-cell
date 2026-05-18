@@ -61,6 +61,29 @@ class GeneralExport implements FromCollection, WithHeadings, WithMapping, Should
             ];
         }
 
+        if ($this->type === 'teknisi') {
+            return [
+                'Nama Teknisi',
+                'Email',
+                'Total Tugas',
+                'Tugas Selesai',
+                'Tugas Aktif',
+                'Total Pendapatan Jasa',
+            ];
+        }
+
+        if ($this->type === 'garansi') {
+            return [
+                'No. Referensi',
+                'Pelanggan',
+                'Device',
+                'Kategori Garansi',
+                'Waktu Klaim',
+                'Keluhan Klaim',
+                'Status',
+            ];
+        }
+
         return [];
     }
 
@@ -97,6 +120,30 @@ class GeneralExport implements FromCollection, WithHeadings, WithMapping, Should
                 ucfirst($row->role),
                 $row->phone ?? '-',
                 $row->created_at->format('d/m/Y'),
+            ];
+        }
+
+        if ($this->type === 'teknisi') {
+            return [
+                $row->name,
+                $row->email,
+                $row->total_tasks,
+                $row->completed_tasks,
+                $row->active_tasks,
+                $row->revenue_generated,
+            ];
+        }
+
+        if ($this->type === 'garansi') {
+            $isSelesai = ($row->status === 'selesai' || (optional($row->originalService)->status === 'selesai'));
+            return [
+                optional($row->originalService)->no_referensi ?? '-',
+                optional($row->originalService->customer)->name ?? '-',
+                optional($row->originalService)->jenis_perangkat ?? '-',
+                optional($row->originalService->warranty)->kategori_garansi ?? '-',
+                $row->created_at->format('d/m/Y H:i'),
+                $row->keluhan,
+                $isSelesai ? 'Selesai' : ucfirst($row->status),
             ];
         }
 

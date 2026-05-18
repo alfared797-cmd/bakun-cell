@@ -56,7 +56,7 @@ class TechnicianApiController extends Controller
     public function tasks(Request $request)
     {
         $tasks = Service::where('teknisi_id', $request->user()->id)
-            ->whereIn('status', ['pending', 'penugasan', 'pemeriksaan', 'perbaikan', 'sparepart'])
+            ->whereIn('status', ['pending', 'penugasan', 'pemeriksaan', 'perbaikan', 'sparepart', 'claim garansi'])
             ->with(['customer', 'details.sparepart', 'serviceFee', 'warranty'])
             ->latest()
             ->get();
@@ -104,7 +104,7 @@ class TechnicianApiController extends Controller
         }
 
         $request->validate([
-            'status' => 'required|in:penugasan,pemeriksaan,perbaikan,sparepart,selesai,batal',
+            'status' => 'required|in:penugasan,pemeriksaan,perbaikan,sparepart,selesai,batal,claim garansi',
             'deskripsi_perbaikan' => 'nullable|string',
             'service_fee_ids' => 'nullable|array',
             'service_fee_ids.*' => 'exists:service_fees,id',
@@ -174,10 +174,19 @@ class TechnicianApiController extends Controller
             $totalBiaya += ServiceDetail::where('service_id', $service->id)->sum('subtotal');
         }
 
+        $newWarrantyId = $request->warranty_id ?? $service->warranty_id;
+        if ($service->status === 'claim garansi' && $request->status === 'selesai') {
+            $newWarrantyId = null;
+            
+            \App\Models\WarrantyClaim::where('service_id', $service->id)
+                ->whereIn('status', ['pending', 'diproses'])
+                ->update(['status' => 'selesai']);
+        }
+
         $service->update([
             'status' => $request->status,
             'deskripsi_perbaikan' => $request->deskripsi_perbaikan,
-            'warranty_id' => $request->warranty_id ?? $service->warranty_id,
+            'warranty_id' => $newWarrantyId,
             'is_one_stop' => $request->has('is_one_stop') ? $request->is_one_stop : $service->is_one_stop,
             'biaya_jasa' => $biayaJasa,
             'total_biaya' => $totalBiaya,

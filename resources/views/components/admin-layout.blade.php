@@ -59,6 +59,10 @@
                         <i class="fa-solid fa-shield-halved w-5 {{ request()->routeIs('admin.warranties.*') ? '' : 'opacity-80' }}"></i>
                         <span class="ml-3 {{ request()->routeIs('admin.warranties.*') ? 'font-semibold' : 'font-medium' }} text-sm">Manajemen Garansi</span>
                     </a>
+                    <a href="{{ route('admin.warranty_claims.index') }}" class="flex items-center px-4 py-3 {{ request()->routeIs('admin.warranty_claims.*') ? 'bg-[#0f76cd] text-white shadow-[0_4px_10px_rgba(15,118,205,0.3)]' : 'text-blue-200 hover:bg-[#1a4175] hover:text-white' }} rounded-xl transition-all">
+                        <i class="fa-solid fa-file-invoice w-5 {{ request()->routeIs('admin.warranty_claims.*') ? '' : 'opacity-80' }}"></i>
+                        <span class="ml-3 {{ request()->routeIs('admin.warranty_claims.*') ? 'font-semibold' : 'font-medium' }} text-sm">Klaim Garansi</span>
+                    </a>
                     <a href="{{ route('admin.reports.index') }}" class="flex items-center px-4 py-3 {{ request()->routeIs('admin.reports.index') ? 'bg-[#0f76cd] text-white shadow-[0_4px_10px_rgba(15,118,205,0.3)]' : 'text-blue-200 hover:bg-[#1a4175] hover:text-white' }} rounded-xl transition-all">
                         <i class="fa-solid fa-chart-simple w-5 {{ request()->routeIs('admin.reports.index') ? '' : 'opacity-80' }}"></i>
                         <span class="ml-3 {{ request()->routeIs('admin.reports.index') ? 'font-semibold' : 'font-medium' }} text-sm">Laporan</span>
@@ -128,5 +132,19 @@
 
     <!-- Chart.js setup for main layout -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Scrollbar Styling -->
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+        
+        /* For Firefox */
+        .custom-scrollbar {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+        }
+    </style>
 </body>
 </html>

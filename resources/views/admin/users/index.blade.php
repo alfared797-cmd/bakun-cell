@@ -64,21 +64,30 @@
         </div>
     </div>
 
-    <!-- Filter Role -->
-    <div class="bg-white rounded-[20px] p-5 px-6 border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] mb-8 flex items-center justify-between">
-        <div class="flex items-center space-x-6">
-            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Filter Role</span>
-            <div class="flex items-center space-x-3">
-                <a href="?role=" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all {{ request('role') == '' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">Semua Pengguna</a>
+    <!-- Filter Role and Search -->
+    <div class="bg-white rounded-[20px] p-5 px-6 border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] mb-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center space-y-4 sm:space-y-0 sm:space-x-6 w-full lg:w-auto">
+            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest hidden sm:block">Filter & Cari</span>
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <a href="?role=&search={{ request('search') }}" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all {{ request('role') == '' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">Semua Pengguna</a>
                 
-                <a href="?role=customer" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center {{ request('role') == 'customer' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">
+                <a href="?role=customer&search={{ request('search') }}" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center {{ request('role') == 'customer' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">
                     <i class="fa-solid fa-user mr-2 text-[11px] {{ request('role') == 'customer' ? 'text-white' : 'text-gray-400' }}"></i> Pelanggan
                 </a>
                 
-                <a href="?role=teknisi" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center {{ request('role') == 'teknisi' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">
+                <a href="?role=teknisi&search={{ request('search') }}" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center {{ request('role') == 'teknisi' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">
                     <i class="fa-solid fa-user-gear mr-2 text-[11px] {{ request('role') == 'teknisi' ? 'text-white' : 'text-gray-400' }}"></i> Teknisi
                 </a>
             </div>
+
+            <!-- Search Form -->
+            <form action="{{ route('admin.users.index') }}" method="GET" class="relative w-full sm:w-[380px] ml-0 sm:ml-4">
+                @if(request('role'))
+                    <input type="hidden" name="role" value="{{ request('role') }}">
+                @endif
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari pengguna..." class="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-[12px] font-medium text-gray-700 focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all placeholder-gray-400">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[12px]"></i>
+            </form>
         </div>
 
         @if(request('role') == 'teknisi')

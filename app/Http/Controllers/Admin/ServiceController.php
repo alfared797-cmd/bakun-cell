@@ -85,6 +85,13 @@ class ServiceController extends Controller
             if ($service->status != 'selesai') {
                 $validated['is_selesai_notified'] = false; // Mark as unread for customer
             }
+            if ($service->status === 'claim garansi') {
+                $validated['warranty_id'] = null;
+                
+                \App\Models\WarrantyClaim::where('service_id', $service->id)
+                    ->whereIn('status', ['pending', 'diproses'])
+                    ->update(['status' => 'selesai']);
+            }
         }
 
         // Calculate total_biaya based on details and biaya_jasa
