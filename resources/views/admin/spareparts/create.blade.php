@@ -55,14 +55,25 @@
                             @enderror
                         </div>
 
-                        <div>
-                            <label class="block text-[11px] font-extrabold text-[#14325a] uppercase tracking-widest mb-2">Jumlah Stok <span class="text-red-500">*</span></label>
-                            <input type="number" name="stok" value="{{ old('stok', 0) }}" required min="0"
-                                   class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-[14px] font-medium text-gray-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all @error('stok') border-red-500 focus:ring-red-500/20 focus:border-red-500 @enderror">
-                            <p class="text-[12px] text-gray-400 mt-2 font-medium">Masukkan 0 jika stok belum tersedia.</p>
-                            @error('stok')
-                                <p class="text-red-500 text-[12px] mt-1.5 font-medium"><i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ $message }}</p>
-                            @enderror
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-[#14325a] uppercase tracking-widest mb-2">Jumlah Stok <span class="text-red-500">*</span></label>
+                                <input type="number" name="stok" value="{{ old('stok', 0) }}" required min="0"
+                                       class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-[14px] font-medium text-gray-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all @error('stok') border-red-500 focus:ring-red-500/20 focus:border-red-500 @enderror">
+                                <p class="text-[12px] text-gray-400 mt-2 font-medium">Stok fisik saat ini.</p>
+                                @error('stok')
+                                    <p class="text-red-500 text-[12px] mt-1.5 font-medium"><i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-[#14325a] uppercase tracking-widest mb-2">Stok Indent</label>
+                                <input type="number" name="stok_indent" value="{{ old('stok_indent', 0) }}" min="0"
+                                       class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-[14px] font-medium text-gray-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all @error('stok_indent') border-red-500 focus:ring-red-500/20 focus:border-red-500 @enderror">
+                                <p class="text-[12px] text-gray-400 mt-2 font-medium">Stok dalam pemesanan.</p>
+                                @error('stok_indent')
+                                    <p class="text-red-500 text-[12px] mt-1.5 font-medium"><i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ $message }}</p>
+                                @enderror
+                            </div>
                         </div>
                     </div>
                 </div>

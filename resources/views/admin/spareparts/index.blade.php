@@ -169,15 +169,23 @@
                             {{ Str::limit($sparepart->deskripsi ?? '-', 50) }}
                         </td>
                         <td class="px-6 py-4 text-center">
-                            @if($sparepart->stok < 5)
-                                <span class="inline-flex items-center justify-center min-w-[36px] h-8 rounded-lg text-[13px] font-extrabold bg-red-50 text-red-600 border border-red-200">
-                                    {{ $sparepart->stok }}
-                                </span>
-                            @else
-                                <span class="inline-flex items-center justify-center min-w-[36px] h-8 rounded-lg text-[13px] font-extrabold text-green-600 border border-green-200/50 bg-green-50/50">
-                                    {{ $sparepart->stok }}
-                                </span>
-                            @endif
+                            <div class="flex flex-col items-center justify-center space-y-1.5">
+                                @if($sparepart->stok < 5)
+                                    <span class="inline-flex items-center justify-center min-w-[36px] px-2 h-8 rounded-lg text-[13px] font-extrabold bg-red-50 text-red-600 border border-red-200" title="Stok Fisik">
+                                        <i class="fa-solid fa-box mr-1.5 text-[11px]"></i> {{ $sparepart->stok }}
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center justify-center min-w-[36px] px-2 h-8 rounded-lg text-[13px] font-extrabold text-green-600 border border-green-200/50 bg-green-50/50" title="Stok Fisik">
+                                        <i class="fa-solid fa-box mr-1.5 text-[11px]"></i> {{ $sparepart->stok }}
+                                    </span>
+                                @endif
+
+                                @if($sparepart->stok_indent > 0)
+                                    <span class="inline-flex items-center justify-center min-w-[36px] px-2 h-6 rounded-md text-[11px] font-bold bg-blue-50 text-[#0f76cd] border border-blue-100" title="Stok Indent (Dalam Perjalanan/Dipesan)">
+                                        <i class="fa-solid fa-truck-fast mr-1 text-[10px]"></i> +{{ $sparepart->stok_indent }}
+                                    </span>
+                                @endif
+                            </div>
                         </td>
                         <td class="px-6 py-4 text-gray-500 font-medium text-[14px]">Rp {{ number_format($sparepart->harga_beli, 0, ',', '.') }}</td>
                         <td class="px-6 py-4 font-extrabold text-gray-800 text-[14px]">

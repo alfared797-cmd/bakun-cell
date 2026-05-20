@@ -14,6 +14,7 @@ class Sparepart extends Model
         'nama_sparepart',
         'deskripsi',
         'stok',
+        'stok_indent',
         'harga_beli',
         'harga_jual',
         'image_url',

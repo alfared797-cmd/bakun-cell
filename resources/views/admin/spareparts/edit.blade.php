@@ -83,19 +83,30 @@
                             @enderror
                         </div>
 
-                        <div>
-                            <label class="block text-[11px] font-extrabold text-[#14325a] uppercase tracking-widest mb-2">Jumlah Stok <span class="text-red-500">*</span></label>
-                            <div class="relative flex items-center">
-                                <input type="number" name="stok" value="{{ old('stok', $sparepart->stok) }}" required min="0" x-model="stokValue" @input="checkStokStatus"
-                                       class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-[14px] font-medium text-gray-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all @error('stok') border-red-500 focus:ring-red-500/20 focus:border-red-500 @enderror">
-                                <div class="absolute right-3" x-show="stokStatus">
-                                    <span class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider" :class="stokClass" x-text="stokStatus"></span>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-[#14325a] uppercase tracking-widest mb-2">Jumlah Stok <span class="text-red-500">*</span></label>
+                                <div class="relative flex items-center">
+                                    <input type="number" name="stok" value="{{ old('stok', $sparepart->stok) }}" required min="0" x-model="stokValue" @input="checkStokStatus"
+                                           class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-[14px] font-medium text-gray-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all @error('stok') border-red-500 focus:ring-red-500/20 focus:border-red-500 @enderror">
+                                    <div class="absolute right-3" x-show="stokStatus">
+                                        <span class="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider" :class="stokClass" x-text="stokStatus"></span>
+                                    </div>
                                 </div>
+                                <p class="text-[12px] text-gray-400 mt-2 font-medium">Stok fisik saat ini.</p>
+                                @error('stok')
+                                    <p class="text-red-500 text-[12px] mt-1.5 font-medium"><i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ $message }}</p>
+                                @enderror
                             </div>
-                            <p class="text-[12px] text-gray-400 mt-2 font-medium">Stok < 5 dianggap kritis dan perlu restok.</p>
-                            @error('stok')
-                                <p class="text-red-500 text-[12px] mt-1.5 font-medium"><i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ $message }}</p>
-                            @enderror
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-[#14325a] uppercase tracking-widest mb-2">Stok Indent</label>
+                                <input type="number" name="stok_indent" value="{{ old('stok_indent', $sparepart->stok_indent) }}" min="0"
+                                       class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-[14px] font-medium text-gray-800 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all @error('stok_indent') border-red-500 focus:ring-red-500/20 focus:border-red-500 @enderror">
+                                <p class="text-[12px] text-gray-400 mt-2 font-medium">Stok dalam pemesanan.</p>
+                                @error('stok_indent')
+                                    <p class="text-red-500 text-[12px] mt-1.5 font-medium"><i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ $message }}</p>
+                                @enderror
+                            </div>
                         </div>
                     </div>
                 </div>
