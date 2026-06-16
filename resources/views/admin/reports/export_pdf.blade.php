@@ -18,6 +18,8 @@
         .status-proses { background-color: #dbeafe; color: #2563eb; }
         .status-selesai { background-color: #dcfce7; color: #16a34a; }
         .status-batal { background-color: #fee2e2; color: #dc2626; }
+        .status-tidak_bisa_diperbaiki { background-color: #fee2e2; color: #dc2626; }
+        .status-dikembalikan { background-color: #f3f4f6; color: #4b5563; }
     </style>
 </head>
 <body>
@@ -32,7 +34,7 @@
             <strong>Periode:</strong> {{ $filters['start_date'] ?? '...' }} s/d {{ $filters['end_date'] ?? '...' }}<br>
         @endif
         @if(isset($filters['status']) && $filters['status'] !== 'all')
-            <strong>Status:</strong> {{ ucfirst($filters['status']) }}<br>
+            <strong>Status:</strong> {{ ucwords(str_replace('_', ' ', $filters['status'])) }}<br>
         @endif
         @if(isset($filters['role']) && $filters['role'] !== 'all')
             <strong>Role:</strong> {{ ucfirst($filters['role']) }}
@@ -69,13 +71,17 @@
                     <th>Total Tugas</th>
                     <th>Selesai</th>
                     <th>Aktif</th>
+                    <th>Ringan</th>
+                    <th>Sedang</th>
+                    <th>Berat</th>
+                    <th>Klaim Garansi</th>
                     <th class="text-right">Pendapatan Jasa</th>
                 @elseif($type === 'garansi')
                     <th>No. Ref</th>
                     <th>Pelanggan</th>
                     <th>Device</th>
                     <th>Tipe Garansi</th>
-                    <th>Tanggal Klaim</th>
+                    <th>{{ ($filters['status'] ?? '') === 'aktif' ? 'Mulai Garansi' : 'Tanggal Klaim' }}</th>
                     <th>Status</th>
                 @endif
             </tr>
@@ -90,7 +96,10 @@
                         <td>{{ $row->customer->name ?? '-' }}</td>
                         <td>{{ $row->jenis_perangkat }}</td>
                         <td>{{ $row->teknisi->name ?? '-' }}</td>
-                        <td><span class="status-badge status-{{ $row->status }}">{{ $row->status }}</span></td>
+                        @php
+                            $displayStatus = in_array($row->status, ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart']) ? 'proses' : $row->status;
+                        @endphp
+                        <td><span class="status-badge status-{{ $displayStatus }}">{{ str_replace('_', ' ', $displayStatus) }}</span></td>
                         <td class="text-right">Rp {{ number_format($row->total_biaya, 0, ',', '.') }}</td>
                         @php $totalAmount += $row->total_biaya; @endphp
                     @elseif($type === 'sparepart')
@@ -112,19 +121,32 @@
                         <td>{{ $row->total_tasks }}</td>
                         <td>{{ $row->completed_tasks }}</td>
                         <td>{{ $row->active_tasks }}</td>
+                        <td>{{ $row->ringan_tasks ?? 0 }}</td>
+                        <td>{{ $row->sedang_tasks ?? 0 }}</td>
+                        <td>{{ $row->berat_tasks ?? 0 }}</td>
+                        <td>{{ $row->claim_tasks ?? 0 }}</td>
                         <td class="text-right">Rp {{ number_format($row->revenue_generated, 0, ',', '.') }}</td>
                     @elseif($type === 'garansi')
-                        <td><strong>{{ optional($row->originalService)->no_referensi ?? '-' }}</strong></td>
-                        <td>{{ optional($row->originalService->customer)->name ?? '-' }}</td>
-                        <td>{{ optional($row->originalService)->jenis_perangkat ?? '-' }}</td>
-                        <td>{{ optional($row->originalService->warranty)->kategori_garansi ?? '-' }}</td>
-                        <td>{{ $row->created_at->format('d/m/Y H:i') }}</td>
-                        <td>
-                            @php
-                                $isSelesai = ($row->status === 'selesai' || (optional($row->originalService)->status === 'selesai'));
-                            @endphp
-                            <span class="status-badge status-{{ $isSelesai ? 'selesai' : $row->status }}">{{ $isSelesai ? 'Selesai' : $row->status }}</span>
-                        </td>
+                        @if(($filters['status'] ?? '') === 'aktif')
+                            <td><strong>{{ $row->no_referensi }}</strong></td>
+                            <td>{{ $row->customer->name ?? '-' }}</td>
+                            <td>{{ $row->jenis_perangkat }}</td>
+                            <td>{{ $row->warranty->kategori_garansi ?? '-' }}</td>
+                            <td>{{ $row->tanggal_selesai ? $row->tanggal_selesai->format('d/m/Y') : '-' }}</td>
+                            <td><span class="status-badge status-selesai">Aktif</span></td>
+                        @else
+                            <td><strong>{{ optional($row->originalService)->no_referensi ?? '-' }}</strong></td>
+                            <td>{{ optional($row->originalService->customer)->name ?? '-' }}</td>
+                            <td>{{ optional($row->originalService)->jenis_perangkat ?? '-' }}</td>
+                            <td>{{ optional($row->originalService->warranty)->kategori_garansi ?? '-' }}</td>
+                            <td>{{ $row->created_at->format('d/m/Y H:i') }}</td>
+                            <td>
+                                @php
+                                    $isSelesai = ($row->status === 'selesai' || (optional($row->originalService)->status === 'selesai'));
+                                @endphp
+                                <span class="status-badge status-{{ $isSelesai ? 'selesai' : $row->status }}">{{ $isSelesai ? 'Selesai' : str_replace('_', ' ', $row->status) }}</span>
+                            </td>
+                        @endif
                     @endif
                 </tr>
             @empty

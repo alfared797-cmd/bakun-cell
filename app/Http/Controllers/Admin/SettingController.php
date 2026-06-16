@@ -13,7 +13,35 @@ class SettingController extends Controller
     public function index()
     {
         $user = Auth::user();
-        return view('admin.settings.index', compact('user'));
+        $shopLat = \App\Models\Setting::where('key', 'shop_latitude')->value('value') ?? '-0.506568';
+        $shopLng = \App\Models\Setting::where('key', 'shop_longitude')->value('value') ?? '101.437790';
+        $defaultBiayaCek = \App\Models\Setting::where('key', 'default_biaya_cek_awal')->value('value') ?? '20000';
+
+        return view('admin.settings.index', compact('user', 'shopLat', 'shopLng', 'defaultBiayaCek'));
+    }
+
+    public function updateShop(Request $request)
+    {
+        $request->validate([
+            'shop_latitude' => 'required|numeric',
+            'shop_longitude' => 'required|numeric',
+            'default_biaya_cek_awal' => 'required|numeric|min:0',
+        ]);
+
+        \App\Models\Setting::updateOrCreate(
+            ['key' => 'shop_latitude'],
+            ['value' => $request->shop_latitude]
+        );
+        \App\Models\Setting::updateOrCreate(
+            ['key' => 'shop_longitude'],
+            ['value' => $request->shop_longitude]
+        );
+        \App\Models\Setting::updateOrCreate(
+            ['key' => 'default_biaya_cek_awal'],
+            ['value' => $request->default_biaya_cek_awal]
+        );
+
+        return back()->with('success', 'Pengaturan toko berhasil diperbarui.');
     }
 
     public function updateProfile(Request $request)

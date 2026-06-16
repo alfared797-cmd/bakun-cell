@@ -56,7 +56,7 @@ class TechnicianApiController extends Controller
     public function tasks(Request $request)
     {
         $tasks = Service::where('teknisi_id', $request->user()->id)
-            ->whereIn('status', ['pending', 'penugasan', 'pemeriksaan', 'perbaikan', 'sparepart', 'claim garansi'])
+            ->whereIn('status', ['pending', 'penugasan', 'pemeriksaan', 'perbaikan', 'sparepart', 'claim garansi', 'menunggu_persetujuan_pelanggan', 'pelanggan_menyetujui'])
             ->with(['customer', 'details.sparepart', 'serviceFee', 'warranty'])
             ->latest()
             ->get();
@@ -104,11 +104,13 @@ class TechnicianApiController extends Controller
         }
 
         $request->validate([
-            'status' => 'required|in:penugasan,pemeriksaan,perbaikan,sparepart,selesai,batal,claim garansi',
+            'status' => 'required|in:penugasan,pemeriksaan,perbaikan,sparepart,selesai,batal,claim garansi,tidak_bisa_diperbaiki,dikembalikan,menunggu_persetujuan_pelanggan,pelanggan_menyetujui',
             'deskripsi_perbaikan' => 'nullable|string',
             'service_fee_ids' => 'nullable|array',
             'service_fee_ids.*' => 'exists:service_fees,id',
             'warranty_id' => 'nullable|exists:warranties,id',
+            'kategori_kerusakan' => 'nullable|string',
+            'keterangan_batal' => 'nullable|string',
             'is_one_stop' => 'nullable|boolean',
             'spareparts' => 'nullable|array',
             'spareparts.*.id' => 'required_with:spareparts|exists:spareparts,id',
@@ -128,7 +130,7 @@ class TechnicianApiController extends Controller
             $estimasiWaktu = $service->serviceFees()->sum('estimasi_waktu');
         }
 
-        $totalBiaya = $biayaJasa;
+        $totalBiaya = $biayaJasa + floatval($service->biaya_antar_jemput ?? 0);
 
         // Process spareparts
         if ($request->has('spareparts')) {
@@ -182,17 +184,31 @@ class TechnicianApiController extends Controller
                 ->whereIn('status', ['pending', 'diproses'])
                 ->update(['status' => 'selesai']);
         }
+        $statusToSave = $request->status;
+        $newPersetujuanBiaya = $service->persetujuan_biaya;
+
+        if ($service->status === 'pemeriksaan' && $service->metode_pengiriman === 'antar_langsung_offline' && $estimasiWaktu > 0) {
+            $statusToSave = 'menunggu_persetujuan_pelanggan';
+            $newPersetujuanBiaya = 'pending';
+        }
+
+        if ($statusToSave === 'pelanggan_menyetujui') {
+            $newPersetujuanBiaya = 'setuju';
+        }
 
         $service->update([
-            'status' => $request->status,
+            'status' => $statusToSave,
             'deskripsi_perbaikan' => $request->deskripsi_perbaikan,
             'warranty_id' => $newWarrantyId,
+            'persetujuan_biaya' => $newPersetujuanBiaya,
+            'kategori_kerusakan' => $request->has('kategori_kerusakan') ? $request->kategori_kerusakan : $service->kategori_kerusakan,
+            'keterangan_batal' => $request->has('keterangan_batal') ? $request->keterangan_batal : $service->keterangan_batal,
             'is_one_stop' => $request->has('is_one_stop') ? $request->is_one_stop : $service->is_one_stop,
             'biaya_jasa' => $biayaJasa,
             'total_biaya' => $totalBiaya,
             'estimasi_waktu' => $estimasiWaktu,
-            'tanggal_selesai' => $request->status === 'selesai' ? now() : $service->tanggal_selesai,
-            'is_selesai_notified' => ($request->status === 'selesai' && $service->status !== 'selesai') ? false : $service->is_selesai_notified,
+            'tanggal_selesai' => $statusToSave === 'selesai' ? now() : $service->tanggal_selesai,
+            'is_selesai_notified' => ($statusToSave === 'selesai' && $service->status !== 'selesai') ? false : $service->is_selesai_notified,
         ]);
 
         return response()->json([
@@ -241,7 +257,7 @@ class TechnicianApiController extends Controller
     public function history(Request $request)
     {
         $history = Service::where('teknisi_id', $request->user()->id)
-            ->where('status', 'selesai')
+            ->whereIn('status', ['selesai', 'batal', 'tidak_bisa_diperbaiki', 'dikembalikan', 'pelanggan_menerima'])
             ->with(['customer', 'details.sparepart', 'serviceFee', 'warranty'])
             ->latest()
             ->limit(50)

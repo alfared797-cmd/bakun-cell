@@ -20,6 +20,9 @@
                     'sparepart' => 'fa-solid fa-gears bg-purple-100',
                     'selesai' => 'fa-solid fa-check bg-green-100',
                     'batal' => 'fa-solid fa-xmark bg-red-100',
+                    'tidak_bisa_diperbaiki' => 'fa-solid fa-circle-xmark bg-red-100',
+                    'dikembalikan' => 'fa-solid fa-rotate-left bg-gray-100',
+                    'claim garansi' => 'fa-solid fa-shield-halved bg-indigo-100',
                 ];
                 $color = $service->status_color;
                 $statusClasses = [
@@ -30,6 +33,7 @@
                     'purple' => 'bg-purple-50 text-purple-600 border-purple-200',
                     'emerald' => 'bg-green-50 text-green-600 border-green-200',
                     'red' => 'bg-red-50 text-red-600 border-red-200',
+                    'gray' => 'bg-gray-50 text-gray-600 border-gray-200',
                 ];
             @endphp
             <span class="{{ $statusClasses[$color] ?? 'bg-gray-50 text-gray-600 border-gray-200' }} px-4 py-2 rounded-xl text-[13px] font-bold border uppercase tracking-widest flex items-center">
@@ -67,16 +71,83 @@
                             <p class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Device</p>
                             <p class="font-bold text-[#14325a] text-[15px]"><i class="fa-solid fa-mobile-screen bg-gray-50 p-1 rounded-md border border-gray-200 text-gray-400 mr-2"></i>{{ $service->jenis_perangkat }}</p>
                         </div>
-                        <div class="col-span-2 md:col-span-1">
+                        <div>
                             <p class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Metode Pengiriman</p>
                             <p class="font-bold text-[#14325a] text-[15px]">
                                 @if($service->metode_pengiriman === 'pickup')
                                     <span class="text-cyan-600"><i class="fa-solid fa-truck-pickup bg-cyan-50 p-1 rounded-md border border-cyan-100 mr-2"></i>Pickup Teknisi</span>
+                                @elseif($service->metode_pengiriman === 'antar_langsung_offline')
+                                    <span class="text-blue-600"><i class="fa-solid fa-store bg-blue-50 p-1 rounded-md border border-blue-100 mr-2"></i>Antar Langsung (Offline)</span>
                                 @else
                                     <span class="text-blue-600"><i class="fa-solid fa-store bg-blue-50 p-1 rounded-md border border-blue-100 mr-2"></i>Antar Langsung</span>
                                 @endif
                             </p>
                         </div>
+                        @if($service->metode_pengiriman === 'pickup')
+                        <div>
+                            <p class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Jarak & Jadwal Jemput</p>
+                            <p class="font-bold text-[#14325a] text-[13px]">
+                                Jarak: <span class="text-cyan-600 font-extrabold">{{ $service->jarak_lokasi }} KM</span><br>
+                                Waktu: <span class="text-cyan-600 font-extrabold">
+                                    @if($service->waktu_pickup)
+                                        @if($service->waktu_pickup->format('H:i') == '09:00')
+                                            {{ $service->waktu_pickup->format('d M Y') }} (Sesi 1 09:00-12:00)
+                                        @elseif($service->waktu_pickup->format('H:i') == '13:00')
+                                            {{ $service->waktu_pickup->format('d M Y') }} (Sesi 2 13:00-15:00)
+                                        @elseif($service->waktu_pickup->format('H:i') == '16:00')
+                                            {{ $service->waktu_pickup->format('d M Y') }} (Sesi 3 16:00-18:00)
+                                        @else
+                                            {{ $service->waktu_pickup->format('d M Y (H:i)') }}
+                                        @endif
+                                    @else
+                                        -
+                                    @endif
+                                </span>
+                                @if($service->no_antrian_pickup)
+                                    <br>Urutan Rute: <span class="text-cyan-600 font-extrabold">ke-{{ $service->no_antrian_pickup }}</span>
+                                @endif
+                                @if($service->estimasi_pickup)
+                                    <br>Prakiraan Tiba: <span class="text-blue-600 font-extrabold">{{ $service->estimasi_pickup->format('H:i') }} WIB</span>
+                                @endif
+                            </p>
+                        </div>
+                        @endif
+
+                        @if($service->no_antrian_aktif)
+                        <div>
+                            <p class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Nomor Antrean (Aktif)</p>
+                            <p class="font-bold text-blue-600 text-[15px]">No. #{{ $service->no_antrian_aktif }} @if($service->no_antrian_aktif > 1) <span class="text-[11px] font-medium text-gray-400">({{ $service->no_antrian_aktif - 1 }} antrean di depan)</span> @else <span class="text-[11px] font-black text-green-500">(Sedang diproses)</span> @endif</p>
+                        </div>
+                        @elseif($service->no_antrian)
+                        <div>
+                            <p class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Nomor Antrean</p>
+                            <p class="font-bold text-blue-600 text-[15px]">No. #{{ $service->no_antrian }}</p>
+                        </div>
+                        @endif
+
+                        @if($service->estimasi_selesai)
+                        <div>
+                            <p class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Prakiraan Selesai</p>
+                            <p class="font-bold text-[#14325a] text-[13px]">{{ $service->estimasi_selesai->format('d M Y, H:i') }}</p>
+                        </div>
+                        @endif
+
+                        @if($service->deadline_perbaikan)
+                        <div>
+                            <p class="text-[11px] font-black text-red-400 uppercase tracking-widest mb-1">Target Selesai (SLA)</p>
+                            <p class="font-bold text-red-600 text-[13px]">{{ $service->deadline_perbaikan->format('d M Y, H:i') }}</p>
+                        </div>
+                        @endif
+
+                        @if($service->keterangan_batal)
+                        <div class="col-span-2">
+                            <p class="text-[11px] font-black text-red-400 uppercase tracking-widest mb-1">Keterangan Batal</p>
+                            <div class="bg-red-50 text-red-700 p-4 rounded-xl border border-red-100 font-medium text-[14px]">
+                                {{ $service->keterangan_batal }}
+                            </div>
+                        </div>
+                        @endif
+
                         <div class="col-span-2">
                             <p class="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">Keluhan Utama</p>
                             <div class="bg-gray-50/50 p-4 rounded-xl border border-gray-100 text-[14px] text-gray-600 leading-relaxed font-medium">
@@ -156,8 +227,18 @@
                                         <option value="pemeriksaan" {{ $service->status == 'pemeriksaan' ? 'selected' : '' }}>Pemeriksaan Teknisi</option>
                                         <option value="perbaikan" {{ $service->status == 'perbaikan' ? 'selected' : '' }}>Perbaikan Teknisi</option>
                                         <option value="sparepart" {{ $service->status == 'sparepart' ? 'selected' : '' }}>Pergantian Sparepart</option>
+                                        <option value="menunggu_persetujuan_pelanggan" {{ $service->status == 'menunggu_persetujuan_pelanggan' ? 'selected' : '' }}>Menunggu Persetujuan Pelanggan</option>
+                                        <option value="pelanggan_menyetujui" {{ $service->status == 'pelanggan_menyetujui' ? 'selected' : '' }}>Pelanggan Menyetujui</option>
                                         <option value="selesai" {{ $service->status == 'selesai' ? 'selected' : '' }}>Selesai</option>
                                         <option value="batal" {{ $service->status == 'batal' ? 'selected' : '' }}>Batal</option>
+                                        <option value="tidak_bisa_diperbaiki" {{ $service->status == 'tidak_bisa_diperbaiki' ? 'selected' : '' }}>Tidak Bisa Diperbaiki</option>
+                                        <option value="dikembalikan" {{ $service->status == 'dikembalikan' ? 'selected' : '' }}>Dikembalikan</option>
+                                        @if($service->metode_pengiriman === 'pickup')
+                                            <option value="kurir_mengambil" {{ $service->status == 'kurir_mengambil' ? 'selected' : '' }}>Kurir Sedang Dalam Perjalanan Mengambil</option>
+                                            <option value="unit_sampai_toko" {{ $service->status == 'unit_sampai_toko' ? 'selected' : '' }}>Unit Sudah Sampai Toko</option>
+                                            <option value="kurir_mengembalikan" {{ $service->status == 'kurir_mengembalikan' ? 'selected' : '' }}>Kurir Sedang Dalam Perjalanan Mengembalikan</option>
+                                            <option value="pelanggan_menerima" {{ $service->status == 'pelanggan_menerima' ? 'selected' : '' }}>Pelanggan Sudah Menerima Unit</option>
+                                        @endif
                                     </select>
                                     <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none">
                                         <i class="fa-solid fa-chevron-down text-gray-400 text-[10px]"></i>
@@ -184,11 +265,73 @@
                                         <i class="fa-solid fa-chevron-down text-gray-400 text-[10px]"></i>
                                     </div>
                                 </div>
+
+                                <!-- Dynamic Workload Details Container -->
+                                <div id="technician-jobs-container" class="mt-4 hidden space-y-3 bg-gray-50/50 p-4 rounded-xl border border-gray-100">
+                                    <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest px-1">Daftar Tugas Aktif Teknisi</label>
+                                    @foreach($teknisis as $teknisi)
+                                        <div id="tech-jobs-{{ $teknisi->id }}" class="tech-jobs-list hidden space-y-3">
+                                            @if($teknisi->services->isEmpty())
+                                                <div class="text-xs font-bold text-gray-400 py-2 text-center">
+                                                    Tidak ada tugas aktif (Teknisi senggang)
+                                                </div>
+                                            @else
+                                                <div class="max-h-80 overflow-y-auto pr-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                    @foreach($teknisi->services as $activeService)
+                                                        <div class="bg-white border border-gray-100 rounded-xl p-3 text-xs flex justify-between items-start hover:border-blue-100 transition-all shadow-sm">
+                                                            <div class="space-y-1">
+                                                                <span class="font-extrabold text-[#0f76cd] block">{{ $activeService->no_referensi }}</span>
+                                                                <span class="font-black text-[#14325a] block">{{ $activeService->jenis_perangkat }}</span>
+                                                                @if($activeService->kategori_kerusakan)
+                                                                    <span class="text-[10px] font-black text-orange-600 uppercase tracking-wider block">Kerusakan: {{ $activeService->kategori_kerusakan }}</span>
+                                                                @endif
+                                                                <span class="text-gray-500 font-medium block">Keluhan: {{ Str::limit($activeService->keluhan_utama, 45) }}</span>
+                                                            </div>
+                                                            <div class="text-right ml-2 shrink-0">
+                                                                <span class="px-2 py-0.5 bg-blue-50 text-[#0f76cd] font-black rounded-lg text-[9px] uppercase tracking-wider block mb-1.5 border border-blue-100/30">
+                                                                    {{ $activeService->status_label }}
+                                                                </span>
+                                                                @if($activeService->estimasi_selesai)
+                                                                    <span class="text-[9px] font-bold text-gray-400 block">Selesai: {{ $activeService->estimasi_selesai->format('H:i') }}</span>
+                                                                @endif
+                                                            </div>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+
+                                <script>
+                                    document.addEventListener('DOMContentLoaded', function() {
+                                        const select = document.querySelector('select[name="teknisi_id"]');
+                                        const container = document.getElementById('technician-jobs-container');
+                                        const lists = document.querySelectorAll('.tech-jobs-list');
+
+                                        function updateTechJobs() {
+                                            const val = select.value;
+                                            // Hide container and all child lists first
+                                            container.classList.add('hidden');
+                                            lists.forEach(list => list.classList.add('hidden'));
+
+                                            if (val) {
+                                                const activeList = document.getElementById('tech-jobs-' + val);
+                                                if (activeList) {
+                                                    container.classList.remove('hidden');
+                                                    activeList.classList.remove('hidden');
+                                                }
+                                            }
+                                        }
+
+                                        select.addEventListener('change', updateTechJobs);
+                                        updateTechJobs();
+                                    });
+                                </script>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <!-- Estimasi Waktu (Contoh field, bisa disesuaikan DB) -->
                             <!-- Biaya Jasa -->
                             <div>
                                 <label class="block text-[12px] font-bold text-gray-700 uppercase tracking-widest mb-2">Biaya Jasa (Rp)</label>
@@ -201,31 +344,50 @@
                                 <p class="text-[11px] text-gray-400 mt-1 font-medium">Belum termasuk biaya suku cadang.</p>
                             </div>
                             
-                            <!-- Pilih Garansi -->
+                            <!-- Pilih Kategori Kerusakan -->
                             <div>
-                                <label class="block text-[12px] font-bold text-gray-700 uppercase tracking-widest mb-2">Terapkan Garansi</label>
+                                <label class="block text-[12px] font-bold text-gray-700 uppercase tracking-widest mb-2">Kategori Kerusakan (Garansi Otomatis)</label>
                                 <div class="relative">
                                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                        <i class="fa-solid fa-shield-halved text-gray-400"></i>
+                                        <i class="fa-solid fa-triangle-exclamation text-gray-400"></i>
                                     </div>
-                                    <select name="warranty_id" class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#0f76cd] focus:border-[#0f76cd] block pl-10 pr-10 py-3 outline-none font-medium appearance-none">
-                                        <option value="">-- Tanpa Garansi --</option>
-                                        @foreach($warranties as $w)
-                                            <option value="{{ $w->id }}" {{ $service->warranty_id == $w->id ? 'selected' : '' }}>{{ $w->kategori_garansi }} ({{ $w->masa_berlaku_hari }} Hari)</option>
+                                    <select name="kategori_kerusakan" class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#0f76cd] focus:border-[#0f76cd] block pl-10 pr-10 py-3 outline-none font-medium appearance-none">
+                                        <option value="" {{ $service->kategori_kerusakan === null ? 'selected' : '' }}>-- Belum Ditentukan --</option>
+                                        @foreach($warranties as $warranty)
+                                            @php
+                                                $val = strtolower($warranty->kategori_garansi);
+                                            @endphp
+                                            <option value="{{ $val }}" {{ $service->kategori_kerusakan == $val ? 'selected' : '' }}>
+                                                {{ ucfirst($warranty->kategori_garansi) }} (Garansi {{ $warranty->formatted_masa_berlaku ?: ($warranty->masa_berlaku_hari . ' Hari') }})
+                                            </option>
                                         @endforeach
                                     </select>
                                     <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none">
                                         <i class="fa-solid fa-chevron-down text-gray-400 text-[10px]"></i>
                                     </div>
                                 </div>
-                                <p class="text-[11px] text-gray-400 mt-1 font-medium">Hanya aktif ketika status = Selesai.</p>
+                                <p class="text-[11px] text-gray-400 mt-1 font-medium">
+                                    @if($service->warranty)
+                                        Garansi Terpilih: {{ $service->warranty->kategori_garansi }} ({{ $service->warranty->formatted_masa_berlaku }})
+                                    @else
+                                        Garansi akan ditentukan otomatis berdasarkan kategori.
+                                    @endif
+                                </p>
                             </div>
                         </div>
                         
-                        <!-- Deskripsi Final / Catatan perbaikan -->
-                        <div>
-                            <label class="block text-[12px] font-bold text-gray-700 uppercase tracking-widest mb-2">Catatan Teknisi / Tindakan</label>
-                            <textarea name="deskripsi_perbaikan" rows="3" class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#0f76cd] focus:border-[#0f76cd] block p-3 outline-none font-medium" placeholder="Tuliskan tindakan yang telah dilakukan pada perangkat ini...">{{ old('deskripsi_perbaikan', $service->deskripsi_perbaikan) }}</textarea>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Keterangan Batal -->
+                            <div>
+                                <label class="block text-[12px] font-bold text-gray-700 uppercase tracking-widest mb-2">Keterangan Batal / Gagal</label>
+                                <input type="text" name="keterangan_batal" value="{{ old('keterangan_batal', $service->keterangan_batal) }}" class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#0f76cd] focus:border-[#0f76cd] block p-3 outline-none font-medium" placeholder="Tulis alasan jika perbaikan dibatalkan/tidak bisa diperbaiki...">
+                            </div>
+                            
+                            <!-- Catatan Perbaikan / Tindakan -->
+                            <div>
+                                <label class="block text-[12px] font-bold text-gray-700 uppercase tracking-widest mb-2">Catatan Teknisi / Tindakan</label>
+                                <textarea name="deskripsi_perbaikan" rows="2" class="w-full bg-gray-50 border border-gray-200 text-gray-800 text-sm rounded-xl focus:ring-[#0f76cd] focus:border-[#0f76cd] block p-3 outline-none font-medium" placeholder="Tuliskan tindakan yang telah dilakukan...">{{ old('deskripsi_perbaikan', $service->deskripsi_perbaikan) }}</textarea>
+                            </div>
                         </div>
                         
                     </div>
@@ -257,6 +419,12 @@
                         <span class="text-gray-500 font-medium">Suku Cadang</span>
                         <span class="font-bold text-gray-800">Rp {{ number_format($service->details->sum('subtotal') ?? 0, 0, ',', '.') }}</span>
                     </div>
+                    @if($service->metode_pengiriman === 'pickup' && $service->biaya_antar_jemput > 0)
+                    <div class="flex justify-between items-center text-[14px]">
+                        <span class="text-gray-500 font-medium">Biaya Antar Jemput (Pickup)</span>
+                        <span class="font-bold text-gray-800">Rp {{ number_format($service->biaya_antar_jemput, 0, ',', '.') }}</span>
+                    </div>
+                    @endif
                     
                     <div class="pt-4 border-t border-dashed border-gray-200"></div>
                     
@@ -300,6 +468,33 @@
                     @endif
                 </div>
             </div>
+
+            <!-- Foto Pengerjaan Teknisi -->
+            @if($service->foto_sebelum || $service->foto_sesudah)
+            <div class="bg-white rounded-[24px] border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] overflow-hidden">
+                <div class="px-6 py-5 border-b border-gray-50">
+                    <h3 class="font-extrabold text-[#14325a] text-[16px]"><i class="fa-solid fa-screwdriver-wrench text-[#0f76cd] mr-2"></i>Foto Pengerjaan Teknisi</h3>
+                </div>
+                <div class="p-6 space-y-6">
+                    @if($service->foto_sebelum)
+                        <div>
+                            <span class="text-[11px] font-black text-gray-400 uppercase tracking-widest block mb-2">Sebelum Perbaikan</span>
+                            <div class="aspect-[4/3] rounded-xl overflow-hidden border border-gray-200 shadow-sm relative group">
+                                <img src="{{ Storage::url($service->foto_sebelum) }}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                            </div>
+                        </div>
+                    @endif
+                    @if($service->foto_sesudah)
+                        <div>
+                            <span class="text-[11px] font-black text-gray-400 uppercase tracking-widest block mb-2">Setelah Perbaikan</span>
+                            <div class="aspect-[4/3] rounded-xl overflow-hidden border border-gray-200 shadow-sm relative group">
+                                <img src="{{ Storage::url($service->foto_sesudah) }}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110">
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            </div>
+            @endif
 
         </div>
     </div>

@@ -31,6 +31,11 @@ class ReportController extends Controller
         $type = $request->type; // 'service', 'sparepart', 'user'
         $startDate = $request->start_date;
         $endDate = $request->end_date;
+        
+        if ($type === 'garansi' && !in_array($request->status, ['aktif', 'masuk', 'riwayat'])) {
+            $request->merge(['status' => 'aktif']);
+        }
+        
         $status = $request->status;
         $role = $request->role;
 
@@ -55,6 +60,11 @@ class ReportController extends Controller
         $format = $request->format; // 'pdf', 'excel'
         $startDate = $request->start_date;
         $endDate = $request->end_date;
+        
+        if ($type === 'garansi' && !in_array($request->status, ['aktif', 'masuk', 'riwayat'])) {
+            $request->merge(['status' => 'aktif']);
+        }
+        
         $status = $request->status;
         $role = $request->role;
 
@@ -80,9 +90,20 @@ class ReportController extends Controller
     {
         if ($type === 'service') {
             $query = Service::with(['customer', 'teknisi']);
-            if ($startDate) $query->whereDate('created_at', '>=', $startDate);
-            if ($endDate) $query->whereDate('created_at', '<=', $endDate);
-            if ($status && $status !== 'all') $query->where('status', $status);
+            
+            $isPendingOrProses = ($status === 'pending' || $status === 'proses');
+            if (!$isPendingOrProses) {
+                if ($startDate) $query->whereDate('created_at', '>=', $startDate);
+                if ($endDate) $query->whereDate('created_at', '<=', $endDate);
+            }
+            
+            if ($status && $status !== 'all') {
+                if ($status === 'proses') {
+                    $query->whereIn('status', ['proses', 'penugasan', 'pemeriksaan', 'perbaikan', 'sparepart']);
+                } else {
+                    $query->where('status', $status);
+                }
+            }
             return $query->latest()->get();
         }
 
@@ -107,7 +128,19 @@ class ReportController extends Controller
                     $q->where('status', 'selesai');
                 }])
                 ->withCount(['services as active_tasks' => function($q) {
-                    $q->whereIn('status', ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart']);
+                    $q->whereIn('status', ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart', 'claim garansi', 'menunggu_persetujuan_pelanggan', 'pelanggan_menyetujui']);
+                }])
+                ->withCount(['services as ringan_tasks' => function($q) {
+                    $q->whereRaw('LOWER(kategori_kerusakan) = ?', ['ringan']);
+                }])
+                ->withCount(['services as sedang_tasks' => function($q) {
+                    $q->whereRaw('LOWER(kategori_kerusakan) = ?', ['sedang']);
+                }])
+                ->withCount(['services as berat_tasks' => function($q) {
+                    $q->whereRaw('LOWER(kategori_kerusakan) = ?', ['berat']);
+                }])
+                ->withCount(['services as claim_tasks' => function($q) {
+                    $q->where('status', 'claim garansi');
                 }]);
             
             return $query->get()->map(function($teknisi) use ($startDate, $endDate) {
@@ -124,7 +157,11 @@ class ReportController extends Controller
                     
                     $teknisi->total_tasks = (clone $taskQuery)->count();
                     $teknisi->completed_tasks = (clone $taskQuery)->where('status', 'selesai')->count();
-                    $teknisi->active_tasks = (clone $taskQuery)->whereIn('status', ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart'])->count();
+                    $teknisi->active_tasks = (clone $taskQuery)->whereIn('status', ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart', 'claim garansi', 'menunggu_persetujuan_pelanggan', 'pelanggan_menyetujui'])->count();
+                    $teknisi->ringan_tasks = (clone $taskQuery)->whereRaw('LOWER(kategori_kerusakan) = ?', ['ringan'])->count();
+                    $teknisi->sedang_tasks = (clone $taskQuery)->whereRaw('LOWER(kategori_kerusakan) = ?', ['sedang'])->count();
+                    $teknisi->berat_tasks = (clone $taskQuery)->whereRaw('LOWER(kategori_kerusakan) = ?', ['berat'])->count();
+                    $teknisi->claim_tasks = (clone $taskQuery)->where('status', 'claim garansi')->count();
                 }
                 
                 return $teknisi;
@@ -132,25 +169,55 @@ class ReportController extends Controller
         }
 
         if ($type === 'garansi') {
-            $query = \App\Models\WarrantyClaim::with(['originalService.customer', 'originalService.warranty']);
-            if ($startDate) $query->whereDate('created_at', '>=', $startDate);
-            if ($endDate) $query->whereDate('created_at', '<=', $endDate);
-            if ($status && $status !== 'all') {
-                if ($status === 'selesai') {
-                    $query->where(function($q) {
-                        $q->where('status', 'selesai')
-                          ->orWhereHas('originalService', function($sq) {
-                              $sq->where('status', 'selesai');
-                          });
-                    });
-                } else {
-                    $query->where('status', $status)
-                          ->whereHas('originalService', function($sq) {
-                              $sq->where('status', '!=', 'selesai');
-                          });
-                }
+            if (!in_array($status, ['aktif', 'masuk', 'riwayat'])) {
+                $status = 'aktif';
             }
-            return $query->latest()->get();
+
+            if ($status === 'aktif') {
+                $query = Service::where('services.status', 'selesai')
+                    ->whereNotNull('services.warranty_id')
+                    ->join('warranties', 'services.warranty_id', '=', 'warranties.id')
+                    ->select('services.*')
+                    ->with(['customer', 'warranty']);
+
+                if (config('database.default') === 'sqlite') {
+                    $query->whereRaw("date(services.tanggal_selesai, '+' || warranties.masa_berlaku_hari || ' days') >= ?", [now()->toDateString()]);
+                } else {
+                    $query->whereRaw('DATE_ADD(services.tanggal_selesai, INTERVAL warranties.masa_berlaku_hari DAY) >= ?', [now()]);
+                }
+
+                if ($startDate) $query->whereDate('services.tanggal_selesai', '>=', $startDate);
+                if ($endDate) $query->whereDate('services.tanggal_selesai', '<=', $endDate);
+
+                return $query->latest('services.tanggal_selesai')->get();
+            }
+
+            if ($status === 'masuk') {
+                $query = \App\Models\WarrantyClaim::where('status', '!=', 'selesai')
+                    ->whereHas('originalService', function($q) {
+                        $q->where('status', '!=', 'selesai');
+                    })
+                    ->with(['originalService.customer', 'originalService.warranty']);
+
+                if ($startDate) $query->whereDate('created_at', '>=', $startDate);
+                if ($endDate) $query->whereDate('created_at', '<=', $endDate);
+
+                return $query->latest()->get();
+            }
+
+            if ($status === 'riwayat') {
+                $query = \App\Models\WarrantyClaim::where(function($q) {
+                    $q->where('status', 'selesai')
+                      ->orWhereHas('originalService', function($sq) {
+                          $sq->where('status', 'selesai');
+                      });
+                })->with(['originalService.customer', 'originalService.warranty']);
+
+                if ($startDate) $query->whereDate('created_at', '>=', $startDate);
+                if ($endDate) $query->whereDate('created_at', '<=', $endDate);
+
+                return $query->latest()->get();
+            }
         }
 
         return collect();

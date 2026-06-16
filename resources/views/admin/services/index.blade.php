@@ -1,7 +1,14 @@
 <x-admin-layout title="Transaksi Servis">
-    <div class="mb-8 flex flex-col">
-        <h2 class="text-[28px] font-extrabold text-[#14325a] tracking-tight leading-tight">Transaksi Servis</h2>
-        <p class="text-gray-500 mt-1.5 text-[15px] font-medium">Kelola semua pengajuan service masuk dan proses teknisi.</p>
+    <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+            <h2 class="text-[28px] font-extrabold text-[#14325a] tracking-tight leading-tight">Transaksi Servis</h2>
+            <p class="text-gray-500 mt-1.5 text-[15px] font-medium">Kelola semua pengajuan service masuk dan proses teknisi.</p>
+        </div>
+        <div>
+            <a href="{{ route('admin.services.create_offline') }}" class="bg-blue-600 hover:bg-blue-700 text-white font-black px-6 py-3.5 rounded-2xl text-[13px] uppercase tracking-wider inline-flex items-center shadow-lg shadow-blue-500/20 transition-all hover:-translate-y-0.5">
+                <i class="fa-solid fa-plus mr-2.5"></i> Tambah Servis Offline
+            </a>
+        </div>
     </div>
 
     <!-- Top Section: Pengajuan Pending -->
@@ -35,18 +42,43 @@
 
     <!-- Transaksi Terbaru Table Section -->
     <div class="bg-white rounded-[20px] border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] overflow-hidden">
-        <div class="p-6 border-b border-gray-50 flex justify-between items-center bg-white">
+        <div class="p-6 border-b border-gray-50 flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4 bg-white">
             <div>
-                <h3 class="font-extrabold text-[#14325a] text-[17px]">Transaksi Terbaru</h3>
-                <p class="text-[13px] font-medium text-gray-500 mt-1">Riwayat transaksi service terkini</p>
+                <h3 class="font-extrabold text-[#14325a] text-[17px]">Daftar Transaksi</h3>
+                <p class="text-[13px] font-medium text-gray-500 mt-1">Kelola dan filter data perbaikan</p>
             </div>
-            <div class="flex items-center space-x-3">
-                <div class="bg-blue-50 text-[#0f76cd] px-4 py-1.5 rounded-full text-[13px] font-bold border border-blue-100">
-                    {{ $latestServices->count() }} transaksi
+            
+            <div class="flex flex-wrap items-center gap-3">
+                @php $currentFilter = request('filter', 'all'); @endphp
+                <div class="flex flex-wrap gap-2 border border-gray-100 bg-gray-50/50 p-1 rounded-2xl">
+                    <a href="{{ route('admin.services.index', ['filter' => 'all']) }}" 
+                       class="px-4 py-2 rounded-xl text-[11px] font-extrabold tracking-wider transition-all {{ $currentFilter === 'all' ? 'bg-[#0f76cd] text-white shadow-sm' : 'text-gray-500 hover:text-[#0f76cd]' }}">
+                        SEMUA
+                    </a>
+                    <a href="{{ route('admin.services.index', ['filter' => 'belum_selesai']) }}" 
+                       class="px-4 py-2 rounded-xl text-[11px] font-extrabold tracking-wider transition-all {{ $currentFilter === 'belum_selesai' ? 'bg-[#0f76cd] text-white shadow-sm' : 'text-gray-500 hover:text-[#0f76cd]' }}">
+                        BELUM SELESAI
+                    </a>
+                    <a href="{{ route('admin.services.index', ['filter' => 'selesai']) }}" 
+                       class="px-4 py-2 rounded-xl text-[11px] font-extrabold tracking-wider transition-all {{ $currentFilter === 'selesai' ? 'bg-[#0f76cd] text-white shadow-sm' : 'text-gray-500 hover:text-[#0f76cd]' }}">
+                        SELESAI
+                    </a>
+                    <a href="{{ route('admin.services.index', ['filter' => 'tidak_bisa_diperbaiki']) }}" 
+                       class="px-4 py-2 rounded-xl text-[11px] font-extrabold tracking-wider transition-all {{ $currentFilter === 'tidak_bisa_diperbaiki' ? 'bg-[#0f76cd] text-white shadow-sm' : 'text-gray-500 hover:text-[#0f76cd]' }}">
+                        TIDAK BISA DIPERBAIKI
+                    </a>
+                    <a href="{{ route('admin.services.index', ['filter' => 'dikembalikan']) }}" 
+                       class="px-4 py-2 rounded-xl text-[11px] font-extrabold tracking-wider transition-all {{ $currentFilter === 'dikembalikan' ? 'bg-[#0f76cd] text-white shadow-sm' : 'text-gray-500 hover:text-[#0f76cd]' }}">
+                        DIKEMBALIKAN
+                    </a>
+                    <a href="{{ route('admin.services.index', ['filter' => 'claim_garansi']) }}" 
+                       class="px-4 py-2 rounded-xl text-[11px] font-extrabold tracking-wider transition-all {{ $currentFilter === 'claim_garansi' ? 'bg-[#0f76cd] text-white shadow-sm' : 'text-gray-500 hover:text-[#0f76cd]' }}">
+                        KLAIM GARANSI
+                    </a>
                 </div>
-                <a href="#" class="bg-white text-[#0f76cd] px-4 py-1.5 rounded-xl border border-blue-200 text-[13px] font-bold hover:bg-blue-50 transition-colors">
-                    Lihat Semua
-                </a>
+                <div class="bg-blue-50 text-[#0f76cd] px-4 py-2 rounded-xl text-xs font-black border border-blue-100/50">
+                    {{ $latestServices->total() }} Total
+                </div>
             </div>
         </div>
 

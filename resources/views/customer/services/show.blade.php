@@ -27,9 +27,14 @@
                         <div class="flex flex-col items-end">
                             <span class="text-[11px] font-black uppercase text-gray-400 tracking-[0.2em] mb-2 px-1">Current Status</span>
                             <span class="px-6 py-2 rounded-2xl text-[12px] font-black uppercase tracking-widest border
-                                @if($service->status == 'pending') bg-orange-50 text-orange-600 border-orange-100
-                                @elseif($service->status == 'proses') bg-blue-50 text-blue-600 border-blue-100
-                                @elseif($service->status == 'selesai') bg-emerald-50 text-emerald-600 border-emerald-100
+                                @if($service->status == 'pending' || $service->status == 'kurir_mengambil') bg-orange-50 text-orange-600 border-orange-100
+                                @elseif($service->status == 'penugasan' || $service->status == 'unit_sampai_toko') bg-indigo-50 text-indigo-600 border-indigo-100
+                                @elseif($service->status == 'pemeriksaan') bg-cyan-50 text-cyan-600 border-cyan-100
+                                @elseif($service->status == 'perbaikan' || $service->status == 'kurir_mengembalikan') bg-blue-50 text-blue-600 border-blue-100
+                                @elseif($service->status == 'sparepart') bg-purple-50 text-purple-600 border-purple-100
+                                @elseif($service->status == 'selesai' || $service->status == 'pelanggan_menerima') bg-emerald-50 text-emerald-600 border-emerald-100
+                                @elseif($service->status == 'tidak_bisa_diperbaiki') bg-red-50 text-red-600 border-red-100
+                                @elseif($service->status == 'dikembalikan') bg-gray-50 text-gray-600 border-gray-100
                                 @else bg-red-50 text-red-600 border-red-100 @endif">
                                 {{ $service->status_label }}
                             </span>
@@ -56,33 +61,67 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-8 p-8 bg-gray-50/50 rounded-[32px] border border-gray-50">
                         <div>
                             <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Metode Pengiriman</p>
-                            <p class="font-black text-[#14325a] flex items-center">
+                            <p class="font-black text-[#14325a] flex items-center mb-1">
                                 <i class="fa-solid {{ $service->metode_pengiriman == 'pickup' ? 'fa-truck-pickup' : 'fa-store' }} mr-2 opacity-30"></i>
-                                {{ ucwords(str_replace('_', ' ', $service->metode_pengiriman)) }}
+                                @if($service->metode_pengiriman === 'antar_langsung_offline')
+                                    Antar Langsung (Offline)
+                                @else
+                                    {{ ucwords(str_replace('_', ' ', $service->metode_pengiriman)) }}
+                                @endif
                             </p>
+                            @if($service->metode_pengiriman === 'pickup')
+                                <p class="text-[11px] text-cyan-600 font-bold">
+                                    Jarak: {{ $service->jarak_lokasi }} KM<br>
+                                    Ongkir: Rp {{ number_format($service->biaya_antar_jemput, 0, ',', '.') }}
+                                </p>
+                            @endif
                         </div>
                         <div>
-                            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Estimasi Biaya</p>
-                            <p class="font-black text-[#14325a] text-lg">
-                                @if($service->total_biaya > 0)
+                            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Biaya Perbaikan</p>
+                            <p class="font-black text-[#14325a] text-lg mb-1">
+                                @if($service->total_biaya > 0 || $service->status === 'batal')
                                     Rp {{ number_format($service->total_biaya, 0, ',', '.') }}
                                 @else
                                     <span class="text-orange-500 text-sm">Menunggu Cek Admin</span>
                                 @endif
                             </p>
+                            <p class="text-[11px] text-gray-400 font-bold leading-tight">
+                                Biaya Cek: Rp {{ number_format($service->biaya_cek_awal, 0, ',', '.') }}<br>
+                                <span class="italic text-[10px] text-orange-500/80">(Hanya bayar cek jika servis dibatalkan)</span>
+                            </p>
                         </div>
                         <div>
                             <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Diajukan Pada</p>
-                            <p class="font-black text-[#14325a]">{{ $service->created_at->format('d M Y, H:i') }}</p>
+                            <p class="font-black text-[#14325a] mb-1">{{ $service->created_at->format('d M Y, H:i') }}</p>
+                            @if($service->waktu_pickup)
+                                <p class="text-[11px] text-cyan-600 font-bold">
+                                    Jadwal Jemput:<br>
+                                    @if($service->waktu_pickup->format('H:i') == '09:00')
+                                        {{ $service->waktu_pickup->format('d M Y') }} (Sesi 1 09:00-12:00)
+                                    @elseif($service->waktu_pickup->format('H:i') == '13:00')
+                                        {{ $service->waktu_pickup->format('d M Y') }} (Sesi 2 13:00-15:00)
+                                    @elseif($service->waktu_pickup->format('H:i') == '16:00')
+                                        {{ $service->waktu_pickup->format('d M Y') }} (Sesi 3 16:00-18:00)
+                                    @else
+                                        {{ $service->waktu_pickup->format('d M Y (H:i)') }}
+                                    @endif
+                                    @if($service->no_antrian_pickup)
+                                        <br><span class="text-xs font-black uppercase text-cyan-700 bg-cyan-50 px-2.5 py-0.5 rounded-md mt-1.5 inline-block">Urutan Rute: ke-{{ $service->no_antrian_pickup }}</span>
+                                    @endif
+                                    @if($service->estimasi_pickup)
+                                        <br><span class="text-xs font-black uppercase text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-md mt-1 inline-block">Prakiraan Tiba: {{ $service->estimasi_pickup->format('H:i') }} WIB</span>
+                                    @endif
+                                </p>
+                            @endif
                         </div>
                     </div>
 
-                    @if($service->serviceFee || $service->is_one_stop)
+                    @if($service->estimasi_waktu > 0 || $service->no_antrian || $service->estimasi_selesai || $service->deadline_perbaikan || $service->is_one_stop)
                     <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6 p-8 bg-blue-50/30 rounded-[32px] border border-blue-100/50">
                         @if($service->estimasi_waktu > 0)
                         <div class="flex items-center">
                             <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-blue-500 shadow-sm mr-4">
-                                <i class="fa-solid fa-clock"></i>
+                                <i class="fa-solid fa-clock text-blue-500"></i>
                             </div>
                             <div>
                                 <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Estimasi Pengerjaan</p>
@@ -90,9 +129,55 @@
                             </div>
                         </div>
                         @endif
+
+                        @if($service->no_antrian_aktif)
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-blue-500 shadow-sm mr-4">
+                                <i class="fa-solid fa-list-ol text-blue-500"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Nomor Antrean Anda (Aktif)</p>
+                                <p class="font-black text-[#14325a]">No. #{{ $service->no_antrian_aktif }} @if($service->no_antrian_aktif > 1) <span class="text-[10px] font-medium text-gray-400">({{ $service->no_antrian_aktif - 1 }} antrean di depan Anda)</span> @else <span class="text-[10px] font-black text-green-500">(Sedang dikerjakan/diperiksa)</span> @endif</p>
+                            </div>
+                        </div>
+                        @elseif($service->no_antrian)
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-blue-500 shadow-sm mr-4">
+                                <i class="fa-solid fa-list-ol text-blue-500"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Nomor Antrean Anda</p>
+                                <p class="font-black text-[#14325a]">No. #{{ $service->no_antrian }}</p>
+                            </div>
+                        </div>
+                        @endif
+
+                        @if($service->estimasi_selesai)
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-blue-500 shadow-sm mr-4">
+                                <i class="fa-solid fa-hourglass-half text-blue-500"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Prakiraan Selesai</p>
+                                <p class="font-black text-[#14325a]">{{ $service->estimasi_selesai->format('d M Y, H:i') }} WIB</p>
+                            </div>
+                        </div>
+                        @endif
+
+                        @if($service->deadline_perbaikan)
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center text-red-500 shadow-sm mr-4">
+                                <i class="fa-solid fa-circle-exclamation text-red-500"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-red-400 uppercase tracking-widest mb-1">Target Selesai (SLA)</p>
+                                <p class="font-black text-red-600">{{ $service->deadline_perbaikan->format('d M Y, H:i') }}</p>
+                            </div>
+                        </div>
+                        @endif
                         
                         @if($service->is_one_stop)
-                        <div class="flex items-center">
+                        <div class="flex items-center col-span-2">
                             <div class="w-12 h-12 bg-emerald-500 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/20 mr-4">
                                 <i class="fa-solid fa-bolt"></i>
                             </div>
@@ -132,6 +217,12 @@
                                 <p class="text-xl font-black text-[#14325a]">{{ $service->estimasi_waktu }} Menit</p>
                             </div>
                             @endif
+                            @if($service->estimasi_selesai)
+                            <div class="bg-white px-6 py-4 rounded-2xl border border-blue-100 shadow-sm">
+                                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Prakiraan Selesai</p>
+                                <p class="text-xl font-black text-blue-600">{{ $service->estimasi_selesai->format('d M Y, H:i') }}</p>
+                            </div>
+                            @endif
                         </div>
                         <p class="text-blue-900/70 font-bold leading-relaxed">
                             Apakah Anda setuju untuk melanjutkan perbaikan ini? Jika tidak, perbaikan akan otomatis dibatalkan.
@@ -152,6 +243,36 @@
                                 <i class="fa-solid fa-xmark mr-2"></i> Batalkan Service
                             </button>
                         </form>
+                    </div>
+                </div>
+            </div>
+            @endif
+
+            <!-- Courier Returning Confirmation -->
+            @if($service->metode_pengiriman === 'pickup' && $service->status === 'kurir_mengembalikan')
+            <div class="bg-gradient-to-br from-cyan-50 to-white rounded-[40px] border-2 border-cyan-100 p-10 md:p-14 shadow-xl shadow-cyan-500/5 relative overflow-hidden">
+                <div class="absolute right-[-2%] top-[-10%] opacity-5">
+                    <i class="fa-solid fa-truck-pickup text-[200px]"></i>
+                </div>
+                <div class="relative z-10">
+                    <h3 class="text-2xl font-black text-cyan-700 mb-4 flex items-center">
+                        <i class="fa-solid fa-circle-info mr-3 animate-pulse"></i> Konfirmasi Perangkat Diterima
+                    </h3>
+                    <div class="space-y-4 mb-8">
+                        <p class="text-cyan-900/70 font-bold leading-relaxed">
+                            Kurir sedang dalam perjalanan mengembalikan perangkat Anda. Setelah unit Anda terima dengan baik, harap lakukan konfirmasi penerimaan unit di bawah ini.
+                        </p>
+                    </div>
+                    <div>
+                        <form action="{{ route('customer.services.receive_unit', $service->id) }}" method="POST" class="inline">
+                            @csrf
+                            <button type="submit" class="bg-cyan-600 text-white px-10 py-4 rounded-2xl font-black text-sm hover:bg-[#14325a] hover:shadow-lg transition-all uppercase tracking-widest flex items-center">
+                                <i class="fa-solid fa-check mr-2"></i> Konfirmasi Unit Sudah Diterima
+                            </button>
+                        </form>
+                        <p class="text-[11px] text-gray-400 font-bold mt-3 italic">
+                            * NB: Harap lakukan konfirmasi penerimaan hanya setelah Anda menerima perangkat fisik Anda dari kurir kami.
+                        </p>
                     </div>
                 </div>
             </div>
@@ -280,7 +401,8 @@
                         <div class="ml-6 flex-1">
                             <h5 class="text-sm font-black text-[#14325a] mb-1">Unit Selesai</h5>
                             <p class="text-[10px] text-gray-400 font-bold uppercase">
-                                @if($service->tanggal_selesai) {{ $service->tanggal_selesai->format('d M Y') }}
+                                @if($service->tanggal_selesai) {{ $service->tanggal_selesai->format('d M Y, H:i') }} WIB
+                                @elseif($service->estimasi_selesai) Estimasi: {{ $service->estimasi_selesai->format('d M Y, H:i') }} WIB
                                 @else Estimasi: - @endif
                             </p>
                         </div>
@@ -323,6 +445,33 @@
                     <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-8">
                         <p class="text-white text-xs font-bold italic">Bukti foto perangkat saat pendaftaran</p>
                     </div>
+                </div>
+            </div>
+            @endif
+
+            <!-- Technician Photos Card -->
+            @if($service->foto_sebelum || $service->foto_sesudah)
+            <div class="bg-white rounded-[40px] shadow-sm border border-gray-100 p-10">
+                <h4 class="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-6 flex items-center">
+                    <i class="fa-solid fa-screwdriver-wrench mr-2 text-blue-500"></i> Foto Pengerjaan Teknisi
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    @if($service->foto_sebelum)
+                    <div>
+                        <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Sebelum Perbaikan</p>
+                        <div class="aspect-video rounded-[24px] overflow-hidden border border-gray-100 shadow-inner relative group">
+                            <img src="{{ Storage::url($service->foto_sebelum) }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                        </div>
+                    </div>
+                    @endif
+                    @if($service->foto_sesudah)
+                    <div>
+                        <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Setelah Perbaikan</p>
+                        <div class="aspect-video rounded-[24px] overflow-hidden border border-gray-100 shadow-inner relative group">
+                            <img src="{{ Storage::url($service->foto_sesudah) }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                        </div>
+                    </div>
+                    @endif
                 </div>
             </div>
             @endif
@@ -409,6 +558,18 @@
                                         <td class="py-6 text-right font-black text-[#14325a] text-sm">Rp {{ number_format($detail->subtotal, 0, ',', '.') }}</td>
                                     </tr>
                                     @endforeach
+
+                                    <!-- Biaya Antar Jemput (Pickup) -->
+                                    @if($service->metode_pengiriman === 'pickup' && $service->biaya_antar_jemput > 0)
+                                    <tr>
+                                        <td class="py-6">
+                                            <p class="font-black text-[#14325a] text-sm mb-1">Biaya Antar Jemput (Pickup)</p>
+                                            <p class="text-[10px] font-bold text-gray-400 italic">Tarif pengiriman kurir</p>
+                                        </td>
+                                        <td class="py-6 text-center font-bold text-gray-600 text-sm">1</td>
+                                        <td class="py-6 text-right font-black text-[#14325a] text-sm">Rp {{ number_format($service->biaya_antar_jemput, 0, ',', '.') }}</td>
+                                    </tr>
+                                    @endif
                                 </tbody>
                                 <tfoot>
                                     <tr>

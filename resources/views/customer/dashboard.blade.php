@@ -20,7 +20,7 @@
     </div>
 
     <!-- Stats Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
         <div class="bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-500 group">
             <div class="w-14 h-14 bg-orange-50 text-orange-500 rounded-2xl flex items-center justify-center text-2xl mb-6 shadow-sm group-hover:bg-orange-500 group-hover:text-white transition-all">
                 <i class="fa-solid fa-spinner animate-spin-slow"></i>
@@ -43,6 +43,14 @@
             </div>
             <h4 class="text-gray-400 font-bold text-xs uppercase tracking-widest mb-1">Garansi Aktif</h4>
             <p class="text-3xl font-black text-[#14325a]">{{ $activeWarrantiesCount }} <span class="text-sm font-bold text-gray-300 ml-1 tracking-normal">Perangkat</span></p>
+        </div>
+
+        <div class="bg-white p-8 rounded-[32px] border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-500 group">
+            <div class="w-14 h-14 bg-red-50 text-red-500 rounded-2xl flex items-center justify-center text-2xl mb-6 shadow-sm group-hover:bg-red-500 group-hover:text-white transition-all">
+                <i class="fa-solid fa-circle-xmark"></i>
+            </div>
+            <h4 class="text-gray-400 font-bold text-xs uppercase tracking-widest mb-1">Batal / Gagal</h4>
+            <p class="text-3xl font-black text-[#14325a]">{{ $canceledOrFailedCount }} <span class="text-sm font-bold text-gray-300 ml-1 tracking-normal">Perangkat</span></p>
         </div>
     </div>
 

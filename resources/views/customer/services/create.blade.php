@@ -108,6 +108,27 @@
                                       class="w-full bg-white border-cyan-100 rounded-3xl px-6 py-4 focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-500 transition-all font-bold text-gray-700"></textarea>
                         </div>
 
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-xs font-black text-cyan-700 uppercase tracking-widest mb-3 px-1">Tanggal Penjemputan <span class="text-red-500 font-bold">*</span></label>
+                                <input type="date" name="pickup_date" min="{{ date('Y-m-d') }}"
+                                       class="w-full bg-white border-cyan-100 rounded-3xl px-6 py-4 focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-500 transition-all font-bold text-gray-700">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black text-cyan-700 uppercase tracking-widest mb-3 px-1">Sesi Waktu <span class="text-red-500 font-bold">*</span></label>
+                                <div class="relative">
+                                    <select name="pickup_time" class="w-full bg-white border-cyan-100 rounded-3xl px-6 py-4 focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-500 transition-all font-bold text-gray-700 appearance-none">
+                                        <option value="9-12">Sesi 1 (09:00 - 12:00)</option>
+                                        <option value="13-15">Sesi 2 (13:00 - 15:00)</option>
+                                        <option value="16-18">Sesi 3 (16:00 - 18:00)</option>
+                                    </select>
+                                    <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none">
+                                        <i class="fa-solid fa-chevron-down text-cyan-500 text-xs"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="flex flex-col md:flex-row gap-6">
                             <div class="flex-1 space-y-6">
                                 <button type="button" @click="getLocation()"

@@ -14,34 +14,27 @@ class WarrantySeeder extends Seeder
     {
         $warranties = [
             [
-                'kategori_garansi' => 'Coba Tempat',
-                'deskripsi_garansi' => 'Garansi hanya berlaku saat pengetesan di toko.',
-                'masa_berlaku_hari' => 0,
-            ],
-            [
-                'kategori_garansi' => 'Software / Flash',
-                'deskripsi_garansi' => 'Garansi untuk perbaikan sistem, tidak termasuk hardware.',
-                'masa_berlaku_hari' => 7,
-            ],
-            [
-                'kategori_garansi' => 'Servis Ringan',
-                'deskripsi_garansi' => 'Garansi untuk pengerjaan standar (Baterai, Konektor Cas).',
+                'kategori_garansi' => 'Ringan',
+                'deskripsi_garansi' => 'Garansi standard pengerjaan ringan.',
                 'masa_berlaku_hari' => 30,
             ],
             [
-                'kategori_garansi' => 'Servis Berat',
-                'deskripsi_garansi' => 'Garansi untuk pengerjaan mesin atau layar original.',
-                'masa_berlaku_hari' => 90,
+                'kategori_garansi' => 'Sedang',
+                'deskripsi_garansi' => 'Garansi standard pengerjaan sedang.',
+                'masa_berlaku_hari' => 60,
             ],
             [
-                'kategori_garansi' => 'Garansi Full',
-                'deskripsi_garansi' => 'Garansi menyeluruh untuk perangkat tertentu.',
-                'masa_berlaku_hari' => 180,
+                'kategori_garansi' => 'Berat',
+                'deskripsi_garansi' => 'Garansi standard pengerjaan berat.',
+                'masa_berlaku_hari' => 90,
             ],
         ];
 
         foreach ($warranties as $w) {
-            Warranty::create($w);
+            Warranty::updateOrCreate(
+                ['kategori_garansi' => $w['kategori_garansi']],
+                $w
+            );
         }
     }
 }

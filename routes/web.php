@@ -33,6 +33,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         
         Route::resource('/admin/spareparts', SparepartController::class)->names('admin.spareparts');
         Route::resource('/admin/service_fees', ServiceFeeController::class)->names('admin.service_fees');
+        Route::get('/admin/services/create/offline', [AdminServiceController::class, 'createOffline'])->name('admin.services.create_offline');
+        Route::post('/admin/services/offline', [AdminServiceController::class, 'storeOffline'])->name('admin.services.store_offline');
         Route::resource('/admin/services', AdminServiceController::class)->names('admin.services');
         Route::resource('/admin/warranties', WarrantyController::class)->names('admin.warranties');
         Route::get('/admin/warranty-claims', [\App\Http\Controllers\Admin\WarrantyClaimController::class, 'index'])->name('admin.warranty_claims.index');
@@ -41,6 +43,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/admin/settings', [SettingController::class, 'index'])->name('admin.settings.index');
         Route::patch('/admin/settings/profile', [SettingController::class, 'updateProfile'])->name('admin.settings.update-profile');
         Route::patch('/admin/settings/password', [SettingController::class, 'updatePassword'])->name('admin.settings.update-password');
+        Route::patch('/admin/settings/shop', [SettingController::class, 'updateShop'])->name('admin.settings.update-shop');
         
         Route::get('/admin/reports', [ReportController::class, 'index'])->name('admin.reports.index');
         Route::get('/admin/reports/generate', [ReportController::class, 'generate'])->name('admin.reports.generate');
@@ -60,6 +63,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/services/{service}', [CustomerServiceController::class, 'show'])->name('services.show');
         Route::post('/services/{service}/confirm', [CustomerServiceController::class, 'confirmEstimate'])->name('services.confirm');
         Route::post('/services/{service}/rate', [CustomerServiceController::class, 'rate'])->name('services.rate');
+        Route::post('/services/{service}/receive', [CustomerServiceController::class, 'receiveUnit'])->name('services.receive_unit');
 
         Route::get('/settings', [App\Http\Controllers\Customer\SettingController::class, 'index'])->name('settings.index');
         Route::patch('/settings/profile', [App\Http\Controllers\Customer\SettingController::class, 'updateProfile'])->name('settings.update-profile');

@@ -47,7 +47,20 @@
     </div>
 
     <!-- Main Filter Hub -->
-    <div class="bg-white rounded-[24px] p-8 border border-gray-100 shadow-lg mb-8" x-data="{ type: '{{ $type ?? 'service' }}' }">
+    <div class="bg-white rounded-[24px] p-8 border border-gray-100 shadow-lg mb-8" 
+         x-data="{ 
+             type: '{{ $type ?? 'service' }}', 
+             status: '{{ $filters['status'] ?? 'all' }}',
+             init() {
+                 this.$watch('type', value => {
+                     if (value === 'garansi') {
+                         this.status = 'aktif';
+                     } else if (value === 'service') {
+                         this.status = 'all';
+                     }
+                 });
+             }
+         }">
         <form action="{{ route('admin.reports.generate') }}" method="GET">
             <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
                 <!-- Select Module -->
@@ -66,13 +79,13 @@
                 </div>
 
                 <!-- Date Start -->
-                <div class="flex flex-col">
+                <div class="flex flex-col" x-show="!(type === 'service' && (status === 'pending' || status === 'proses'))">
                     <label class="text-[12px] font-extrabold text-[#14325a] mb-2 uppercase tracking-wide">Dari Tanggal</label>
                     <input type="date" name="start_date" value="{{ $filters['start_date'] ?? '' }}" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-[14px] font-bold text-gray-700 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none">
                 </div>
 
                 <!-- Date End -->
-                <div class="flex flex-col">
+                <div class="flex flex-col" x-show="!(type === 'service' && (status === 'pending' || status === 'proses'))">
                     <label class="text-[12px] font-extrabold text-[#14325a] mb-2 uppercase tracking-wide">Sampai Tanggal</label>
                     <input type="date" name="end_date" value="{{ $filters['end_date'] ?? '' }}" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-[14px] font-bold text-gray-700 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all outline-none">
                 </div>
@@ -90,12 +103,22 @@
                 <div class="flex flex-col" x-show="type === 'service' || type === 'garansi'">
                     <label class="text-[12px] font-extrabold text-[#14325a] mb-2 uppercase tracking-wide">Status</label>
                     <div class="relative">
-                        <select name="status" class="w-full pl-4 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl text-[14px] font-bold text-gray-700 appearance-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer">
+                        <!-- Select Status for Service -->
+                        <select name="status" x-model="status" x-show="type === 'service'" :disabled="type !== 'service'" class="w-full pl-4 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl text-[14px] font-bold text-gray-700 appearance-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer">
                             <option value="all">Semua Status</option>
                             <option value="pending" {{ ($filters['status'] ?? '') == 'pending' ? 'selected' : '' }}>Pending</option>
                             <option value="proses" {{ ($filters['status'] ?? '') == 'proses' ? 'selected' : '' }}>Proses</option>
                             <option value="selesai" {{ ($filters['status'] ?? '') == 'selesai' ? 'selected' : '' }}>Selesai</option>
                             <option value="batal" {{ ($filters['status'] ?? '') == 'batal' ? 'selected' : '' }}>Batal</option>
+                            <option value="tidak_bisa_diperbaiki" {{ ($filters['status'] ?? '') == 'tidak_bisa_diperbaiki' ? 'selected' : '' }}>Tidak Bisa Diperbaiki</option>
+                            <option value="dikembalikan" {{ ($filters['status'] ?? '') == 'dikembalikan' ? 'selected' : '' }}>Dikembalikan</option>
+                        </select>
+
+                        <!-- Select Status for Garansi -->
+                        <select name="status" x-model="status" x-show="type === 'garansi'" :disabled="type !== 'garansi'" class="w-full pl-4 pr-10 py-3 bg-gray-50 border border-gray-200 rounded-xl text-[14px] font-bold text-gray-700 appearance-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer">
+                            <option value="aktif" {{ ($filters['status'] ?? '') == 'aktif' ? 'selected' : '' }}>Garansi Pelanggan Aktif</option>
+                            <option value="masuk" {{ ($filters['status'] ?? '') == 'masuk' ? 'selected' : '' }}>Daftar Garansi yang Masuk</option>
+                            <option value="riwayat" {{ ($filters['status'] ?? '') == 'riwayat' ? 'selected' : '' }}>Riwayat Klaim Garansi</option>
                         </select>
                         <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
                     </div>
@@ -177,13 +200,17 @@
                             <th class="px-6 py-4 text-center">Total Tugas</th>
                             <th class="px-6 py-4 text-center">Selesai</th>
                             <th class="px-6 py-4 text-center">Aktif</th>
+                            <th class="px-6 py-4 text-center">Ringan</th>
+                            <th class="px-6 py-4 text-center">Sedang</th>
+                            <th class="px-6 py-4 text-center">Berat</th>
+                            <th class="px-6 py-4 text-center">Klaim Garansi</th>
                             <th class="px-6 py-4 text-right">Pendapatan Jasa</th>
                         @elseif($type === 'garansi')
                             <th class="px-6 py-4">No. Ref</th>
                             <th class="px-6 py-4">Pelanggan</th>
                             <th class="px-6 py-4">Device</th>
                             <th class="px-6 py-4">Tipe Garansi</th>
-                            <th class="px-6 py-4">Tanggal Klaim</th>
+                            <th class="px-6 py-4">{{ ($filters['status'] ?? '') === 'aktif' ? 'Mulai Garansi' : 'Tanggal Klaim' }}</th>
                             <th class="px-6 py-4 text-center">Status</th>
                         @endif
                     </tr>
@@ -196,12 +223,16 @@
                                 <td class="px-6 py-4 text-gray-500 font-medium">{{ $item->created_at->format('d M Y') }}</td>
                                 <td class="px-6 py-4 font-bold text-gray-800">{{ $item->customer->name ?? '-' }}</td>
                                 <td class="px-6 py-4 text-center">
+                                    @php
+                                        $displayStatus = in_array($item->status, ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart']) ? 'proses' : $item->status;
+                                    @endphp
                                     <span class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase border
-                                        @if($item->status == 'pending') bg-yellow-50 text-yellow-600 border-yellow-200
-                                        @elseif($item->status == 'proses') bg-blue-50 text-blue-600 border-blue-200
-                                        @elseif($item->status == 'selesai') bg-green-50 text-green-600 border-green-200
+                                        @if($displayStatus == 'pending') bg-yellow-50 text-yellow-600 border-yellow-200
+                                        @elseif($displayStatus == 'proses') bg-blue-50 text-blue-600 border-blue-200
+                                        @elseif($displayStatus == 'selesai') bg-green-50 text-green-600 border-green-200
+                                        @elseif($displayStatus == 'dikembalikan') bg-gray-50 text-gray-600 border-gray-200
                                         @else bg-red-50 text-red-600 border-red-200 @endif">
-                                        {{ $item->status }}
+                                        {{ str_replace('_', ' ', $displayStatus) }}
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 text-right font-extrabold text-[#14325a]">Rp {{ number_format($item->total_biaya, 0, ',', '.') }}</td>
@@ -227,24 +258,41 @@
                                 <td class="px-6 py-4 text-center font-bold text-gray-700">{{ $item->total_tasks }}</td>
                                 <td class="px-6 py-4 text-center font-bold text-emerald-600">{{ $item->completed_tasks }}</td>
                                 <td class="px-6 py-4 text-center font-bold text-blue-600">{{ $item->active_tasks }}</td>
+                                <td class="px-6 py-4 text-center font-bold text-yellow-600">{{ $item->ringan_tasks ?? 0 }}</td>
+                                <td class="px-6 py-4 text-center font-bold text-orange-600">{{ $item->sedang_tasks ?? 0 }}</td>
+                                <td class="px-6 py-4 text-center font-bold text-red-600">{{ $item->berat_tasks ?? 0 }}</td>
+                                <td class="px-6 py-4 text-center font-bold text-indigo-600">{{ $item->claim_tasks ?? 0 }}</td>
                                 <td class="px-6 py-4 text-right font-extrabold text-[#14325a]">Rp {{ number_format($item->revenue_generated, 0, ',', '.') }}</td>
                             @elseif($type === 'garansi')
-                                <td class="px-6 py-4 font-extrabold text-[#14325a]">{{ optional($item->originalService)->no_referensi ?? '-' }}</td>
-                                <td class="px-6 py-4 font-bold text-gray-800">{{ optional($item->originalService->customer)->name ?? '-' }}</td>
-                                <td class="px-6 py-4 text-gray-500 font-medium">{{ optional($item->originalService)->jenis_perangkat ?? '-' }}</td>
-                                <td class="px-6 py-4 text-gray-500 font-medium">{{ optional($item->originalService->warranty)->kategori_garansi ?? '-' }}</td>
-                                <td class="px-6 py-4 text-gray-500 font-medium">{{ $item->created_at->format('d M Y H:i') }}</td>
-                                <td class="px-6 py-4 text-center">
-                                    @php
-                                        $isSelesai = ($item->status === 'selesai' || (optional($item->originalService)->status === 'selesai'));
-                                    @endphp
-                                    <span class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase border
-                                        @if($isSelesai) bg-green-50 text-green-600 border-green-200
-                                        @elseif($item->status == 'pending') bg-yellow-50 text-yellow-600 border-yellow-200
-                                        @else bg-blue-50 text-blue-600 border-blue-200 @endif">
-                                        {{ $isSelesai ? 'Selesai' : $item->status }}
-                                    </span>
-                                </td>
+                                @if(($filters['status'] ?? '') === 'aktif')
+                                    <td class="px-6 py-4 font-extrabold text-[#14325a]">{{ $item->no_referensi }}</td>
+                                    <td class="px-6 py-4 font-bold text-gray-800">{{ $item->customer->name ?? '-' }}</td>
+                                    <td class="px-6 py-4 text-gray-500 font-medium">{{ $item->jenis_perangkat }}</td>
+                                    <td class="px-6 py-4 text-gray-500 font-medium">{{ $item->warranty->kategori_garansi ?? '-' }}</td>
+                                    <td class="px-6 py-4 text-gray-500 font-medium">{{ $item->tanggal_selesai ? $item->tanggal_selesai->format('d M Y') : '-' }}</td>
+                                    <td class="px-6 py-4 text-center">
+                                        <span class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase border bg-green-50 text-green-600 border-green-200">
+                                            Aktif
+                                        </span>
+                                    </td>
+                                @else
+                                    <td class="px-6 py-4 font-extrabold text-[#14325a]">{{ optional($item->originalService)->no_referensi ?? '-' }}</td>
+                                    <td class="px-6 py-4 font-bold text-gray-800">{{ optional($item->originalService->customer)->name ?? '-' }}</td>
+                                    <td class="px-6 py-4 text-gray-500 font-medium">{{ optional($item->originalService)->jenis_perangkat ?? '-' }}</td>
+                                    <td class="px-6 py-4 text-gray-500 font-medium">{{ optional($item->originalService->warranty)->kategori_garansi ?? '-' }}</td>
+                                    <td class="px-6 py-4 text-gray-500 font-medium">{{ $item->created_at->format('d M Y H:i') }}</td>
+                                    <td class="px-6 py-4 text-center">
+                                        @php
+                                            $isSelesai = ($item->status === 'selesai' || (optional($item->originalService)->status === 'selesai'));
+                                        @endphp
+                                        <span class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase border
+                                            @if($isSelesai) bg-green-50 text-green-600 border-green-200
+                                            @elseif($item->status == 'pending') bg-yellow-50 text-yellow-600 border-yellow-200
+                                            @else bg-blue-50 text-blue-600 border-blue-200 @endif">
+                                            {{ $isSelesai ? 'Selesai' : str_replace('_', ' ', $item->status) }}
+                                        </span>
+                                    </td>
+                                @endif
                             @endif
                         </tr>
                     @empty

@@ -12,6 +12,7 @@ class Sparepart extends Model
 
     protected $fillable = [
         'nama_sparepart',
+        'kategori',
         'deskripsi',
         'stok',
         'stok_indent',

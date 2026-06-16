@@ -16,6 +16,8 @@ class DatabaseSeeder extends Seeder
             SparepartSeeder::class,
             WarrantySeeder::class,
             ServiceSeeder::class,
+            SettingSeeder::class,
+            ServiceTransactionSeeder::class,
         ]);
     }
 }

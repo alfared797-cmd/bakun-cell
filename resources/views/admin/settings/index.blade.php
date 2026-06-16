@@ -150,6 +150,53 @@
         </div>
     </div>
 
+    <!-- Pengaturan Toko Card -->
+    <div class="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden mb-8">
+        <div class="p-8 border-b border-gray-50 flex items-center">
+            <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center text-xl mr-4">
+                <i class="fa-solid fa-store"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-[#14325a]">Pengaturan Toko</h3>
+                <p class="text-[11px] text-gray-400 font-bold uppercase tracking-widest leading-none mt-1">Koordinat lokasi toko dan biaya cek awal</p>
+            </div>
+        </div>
+        <div class="p-8">
+            <form action="{{ route('admin.settings.update-shop') }}" method="POST" class="space-y-6">
+                @csrf
+                @method('PATCH')
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">
+                            <i class="fa-solid fa-map-pin text-emerald-500 mr-1.5"></i> LATITUDE TOKO <span class="text-red-500 font-bold">*</span>
+                        </label>
+                        <input type="text" name="shop_latitude" value="{{ old('shop_latitude', $shopLat) }}" required
+                               class="w-full bg-gray-50 border-gray-100 rounded-2xl px-6 py-4 focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all font-bold text-gray-700">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">
+                            <i class="fa-solid fa-map-pin text-emerald-500 mr-1.5"></i> LONGITUDE TOKO <span class="text-red-500 font-bold">*</span>
+                        </label>
+                        <input type="text" name="shop_longitude" value="{{ old('shop_longitude', $shopLng) }}" required
+                               class="w-full bg-gray-50 border-gray-100 rounded-2xl px-6 py-4 focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all font-bold text-gray-700">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">
+                            <i class="fa-solid fa-money-bill-wave text-emerald-500 mr-1.5"></i> BIAYA CEK AWAL (RP) <span class="text-red-500 font-bold">*</span>
+                        </label>
+                        <input type="number" name="default_biaya_cek_awal" value="{{ old('default_biaya_cek_awal', $defaultBiayaCek) }}" required
+                               class="w-full bg-gray-50 border-gray-100 rounded-2xl px-6 py-4 focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all font-bold text-gray-700">
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="bg-[#0f76cd] text-white py-4 px-8 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-[#0c62ab] hover:shadow-xl hover:shadow-blue-500/20 transition-all flex items-center justify-center">
+                        <i class="fa-solid fa-floppy-disk mr-2"></i> Simpan Pengaturan Toko
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Informasi Akun Card -->
     <div class="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden">
         <div class="p-8 border-b border-gray-50 flex items-center">

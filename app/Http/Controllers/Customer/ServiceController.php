@@ -15,20 +15,38 @@ class ServiceController extends Controller
     {
         $user = Auth::user();
         $activeServices = Service::where('customer_id', $user->id)
-            ->whereNotIn('status', ['selesai', 'batal'])
+            ->whereNotIn('status', ['selesai', 'batal', 'tidak_bisa_diperbaiki', 'dikembalikan', 'pelanggan_menerima'])
             ->latest()
             ->get();
             
         $completedServicesCount = Service::where('customer_id', $user->id)
-            ->where('status', 'selesai')
+            ->whereIn('status', ['selesai', 'pelanggan_menerima'])
             ->count();
 
         $activeWarrantiesCount = Service::where('customer_id', $user->id)
-            ->where('status', 'selesai')
+            ->whereIn('status', ['selesai', 'pelanggan_menerima'])
             ->whereNotNull('warranty_id')
-            ->count(); // Filtering exact active warranty might need date logic but count is fine for dash
+            ->with('warranty')
+            ->get()
+            ->filter(function ($service) {
+                if (!$service->tanggal_selesai || !$service->warranty) {
+                    return false;
+                }
+                $endDate = $service->tanggal_selesai->copy()->addDays((int) $service->warranty->masa_berlaku_hari);
+                return !$endDate->isPast();
+            })
+            ->count();
 
-        return view('customer.dashboard', compact('activeServices', 'completedServicesCount', 'activeWarrantiesCount'));
+        $canceledOrFailedCount = Service::where('customer_id', $user->id)
+            ->whereIn('status', ['batal', 'tidak_bisa_diperbaiki', 'dikembalikan'])
+            ->count();
+
+        return view('customer.dashboard', compact(
+            'activeServices', 
+            'completedServicesCount', 
+            'activeWarrantiesCount',
+            'canceledOrFailedCount'
+        ));
     }
 
     public function index()
@@ -51,6 +69,8 @@ class ServiceController extends Controller
             'keluhan_utama' => 'required|string',
             'metode_pengiriman' => 'required|in:antar_langsung,pickup',
             'alamat_pickup' => 'required_if:metode_pengiriman,pickup',
+            'pickup_date' => 'required_if:metode_pengiriman,pickup|nullable|date|after_or_equal:today',
+            'pickup_time' => 'required_if:metode_pengiriman,pickup|nullable|in:9-12,13-15,16-18',
             'foto_perangkat' => 'nullable|image|max:2048',
         ]);
 
@@ -60,6 +80,16 @@ class ServiceController extends Controller
         $data['status'] = 'pending';
         $data['biaya_jasa'] = 0; // Set by admin later
         
+        if ($request->metode_pengiriman === 'pickup' && $request->pickup_date && $request->pickup_time) {
+            $time = '09:00:00';
+            if ($request->pickup_time === '13-15') {
+                $time = '13:00:00';
+            } elseif ($request->pickup_time === '16-18') {
+                $time = '16:00:00';
+            }
+            $data['waktu_pickup'] = $request->pickup_date . ' ' . $time;
+        }
+
         if ($request->hasFile('foto_perangkat')) {
             $path = $request->file('foto_perangkat')->store('services/photos', 'public');
             $data['foto_perangkat'] = $path;
@@ -120,7 +150,7 @@ class ServiceController extends Controller
     public function history()
     {
         $services = Service::where('customer_id', Auth::id())
-            ->whereIn('status', ['selesai', 'batal'])
+            ->whereIn('status', ['selesai', 'batal', 'tidak_bisa_diperbaiki', 'dikembalikan', 'pelanggan_menerima'])
             ->latest()
             ->paginate(5);
         return view('customer.services.history', compact('services'));
@@ -173,6 +203,20 @@ class ServiceController extends Controller
         ]);
 
         return back()->with('success', 'Klaim garansi berhasil diajukan dan telah diteruskan ke teknisi.');
+    }
+
+    public function receiveUnit(Service $service)
+    {
+        $this->authorizeCustomer($service);
+
+        if ($service->metode_pengiriman === 'pickup' && $service->status === 'kurir_mengembalikan') {
+            $service->update([
+                'status' => 'pelanggan_menerima',
+            ]);
+            return back()->with('success', 'Konfirmasi penerimaan unit berhasil! Terima kasih.');
+        }
+
+        return back()->with('error', 'Aksi tidak valid.');
     }
 
     private function authorizeCustomer(Service $service)

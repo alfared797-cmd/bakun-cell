@@ -68,6 +68,10 @@ class GeneralExport implements FromCollection, WithHeadings, WithMapping, Should
                 'Total Tugas',
                 'Tugas Selesai',
                 'Tugas Aktif',
+                'Tugas Ringan',
+                'Tugas Sedang',
+                'Tugas Berat',
+                'Klaim Garansi',
                 'Total Pendapatan Jasa',
             ];
         }
@@ -97,7 +101,7 @@ class GeneralExport implements FromCollection, WithHeadings, WithMapping, Should
                 $row->jenis_perangkat,
                 $row->keluhan_utama,
                 $row->teknisi->name ?? '-',
-                ucfirst($row->status),
+                in_array($row->status, ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart']) ? 'Proses' : ucwords(str_replace('_', ' ', $row->status)),
                 $row->total_biaya,
             ];
         }
@@ -130,11 +134,27 @@ class GeneralExport implements FromCollection, WithHeadings, WithMapping, Should
                 $row->total_tasks,
                 $row->completed_tasks,
                 $row->active_tasks,
+                $row->ringan_tasks ?? 0,
+                $row->sedang_tasks ?? 0,
+                $row->berat_tasks ?? 0,
+                $row->claim_tasks ?? 0,
                 $row->revenue_generated,
             ];
         }
 
         if ($this->type === 'garansi') {
+            if ($row instanceof \App\Models\Service) {
+                return [
+                    $row->no_referensi,
+                    $row->customer->name ?? '-',
+                    $row->jenis_perangkat,
+                    $row->warranty->kategori_garansi ?? '-',
+                    $row->tanggal_selesai ? $row->tanggal_selesai->format('d/m/Y H:i') : '-',
+                    '-', // Keluhan
+                    'Aktif', // Status
+                ];
+            }
+
             $isSelesai = ($row->status === 'selesai' || (optional($row->originalService)->status === 'selesai'));
             return [
                 optional($row->originalService)->no_referensi ?? '-',
@@ -143,7 +163,7 @@ class GeneralExport implements FromCollection, WithHeadings, WithMapping, Should
                 optional($row->originalService->warranty)->kategori_garansi ?? '-',
                 $row->created_at->format('d/m/Y H:i'),
                 $row->keluhan,
-                $isSelesai ? 'Selesai' : ucfirst($row->status),
+                $isSelesai ? 'Selesai' : ucwords(str_replace('_', ' ', $row->status)),
             ];
         }
 

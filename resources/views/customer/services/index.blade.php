@@ -34,7 +34,11 @@
                             <td class="px-6 py-6 font-black text-blue-600 text-sm">#{{ $service->no_referensi }}</td>
                             <td class="px-6 py-6">
                                 <span class="text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-lg border border-gray-100 text-gray-500">
-                                    {{ str_replace('_', ' ', $service->metode_pengiriman) }}
+                                    @if($service->metode_pengiriman === 'antar_langsung_offline')
+                                        Antar Langsung (Offline)
+                                    @else
+                                        {{ str_replace('_', ' ', $service->metode_pengiriman) }}
+                                    @endif
                                 </span>
                             </td>
                             <td class="px-6 py-6">
