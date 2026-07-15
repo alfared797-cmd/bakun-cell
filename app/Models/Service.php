@@ -54,14 +54,37 @@ class Service extends Model
                 $service->deadline_perbaikan = now()->addDays($days);
             }
 
+            // Auto-set indent_confirmed_at when status_indent transitions to confirmed
+            if ($service->isDirty('status_indent') && $service->status_indent === 'confirmed' && !$service->indent_confirmed_at) {
+                $service->indent_confirmed_at = now();
+            }
+
+            // Auto map biaya_jasa based on kategori_kerusakan
+            if ($service->kategori_kerusakan) {
+                $kategori = strtolower(trim($service->kategori_kerusakan));
+                if (str_contains($kategori, 'ringan')) {
+                    $service->biaya_jasa = 30000;
+                } elseif (str_contains($kategori, 'sedang')) {
+                    $service->biaya_jasa = 40000;
+                } elseif (str_contains($kategori, 'berat')) {
+                    $service->biaya_jasa = 50000;
+                } elseif (str_contains($kategori, 'garansi')) {
+                    $service->biaya_jasa = 50000;
+                }
+            }
+
             // Recalculate total_biaya
-            if ($service->persetujuan_biaya === 'tolak' || $service->status === 'batal') {
+            if ($service->persetujuan_biaya === 'tolak' || 
+                in_array($service->status, ['batal', 'tidak_bisa_diperbaiki', 'dikembalikan']) ||
+                in_array($service->status_sebelum_pelunasan, ['batal', 'tidak_bisa_diperbaiki', 'dikembalikan'])
+            ) {
                 $service->total_biaya = floatval($service->biaya_cek_awal) + floatval($service->biaya_antar_jemput);
             } else {
                 $biayaJasa = floatval($service->biaya_jasa ?? 0);
                 $sparepartsCost = floatval($service->details()->sum('subtotal') ?? 0);
                 $antarJemput = floatval($service->biaya_antar_jemput ?? 0);
-                $service->total_biaya = $biayaJasa + $sparepartsCost + $antarJemput;
+                $indentCost = ($service->status_indent === 'completed') ? 0 : floatval($service->harga_sparepart_indent ?? 0);
+                $service->total_biaya = $biayaJasa + $sparepartsCost + $antarJemput + $indentCost;
             }
         });
 
@@ -75,8 +98,8 @@ class Service extends Model
         });
 
         static::updated(function ($service) {
-            // Recalculate queue if technician_id, status, or estimasi_waktu changes
-            if ($service->isDirty('teknisi_id') || $service->isDirty('status') || $service->isDirty('estimasi_waktu')) {
+            // Recalculate queue if technician_id, status, estimasi_waktu, or indent fields change
+            if ($service->isDirty('teknisi_id') || $service->isDirty('status') || $service->isDirty('estimasi_waktu') || $service->isDirty('is_indent') || $service->isDirty('estimasi_hari_indent') || $service->isDirty('status_indent')) {
                 if ($service->getOriginal('teknisi_id')) {
                     self::recalculateQueue($service->getOriginal('teknisi_id'));
                 }
@@ -137,8 +160,15 @@ class Service extends Model
     protected $fillable = [
         'customer_id',
         'teknisi_id',
+        'kurir_id',
         'service_fee_id',
         'is_one_stop',
+        'is_indent',
+        'nama_sparepart_indent',
+        'estimasi_hari_indent',
+        'harga_sparepart_indent',
+        'status_indent',
+        'indent_confirmed_at',
         'no_referensi',
         'jenis_perangkat',
         'keluhan_utama',
@@ -171,16 +201,29 @@ class Service extends Model
         'keterangan_batal',
         'estimasi_pickup',
         'no_antrian_pickup',
+        'pilihan_pembayaran_awal',
+        'nominal_pembayaran_awal',
+        'dp_dibayar',
+        'bukti_pembayaran_awal',
+        'status_pembayaran_awal',
+        'catatan_penolakan_awal',
+        'metode_pelunasan',
+        'bukti_pembayaran_akhir',
+        'status_pembayaran_akhir',
+        'catatan_penolakan_akhir',
+        'status_sebelum_pelunasan',
     ];
 
     protected $casts = [
         'tanggal_mulai' => 'datetime',
         'tanggal_selesai' => 'datetime',
         'is_one_stop' => 'boolean',
+        'is_indent' => 'boolean',
         'waktu_pickup' => 'datetime',
         'estimasi_selesai' => 'datetime',
         'deadline_perbaikan' => 'datetime',
         'estimasi_pickup' => 'datetime',
+        'indent_confirmed_at' => 'datetime',
     ];
 
     public static function calculateDistance($lat1, $lon1, $lat2, $lon2)
@@ -231,6 +274,9 @@ class Service extends Model
                 if ($duration === 0) {
                     $duration = (int) ($service->estimasi_waktu ?: 0);
                 }
+                
+                $hasEstimated = ($duration > 0);
+
                 if ($duration === 0 && in_array($service->status, ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart', 'claim garansi', 'menunggu_persetujuan_pelanggan', 'pelanggan_menyetujui'])) {
                     if ($service->metode_pengiriman !== 'antar_langsung_offline') {
                         $duration = 30; // default 30 minutes for active statuses (excluding offline initial state)
@@ -261,7 +307,16 @@ class Service extends Model
                     $service->estimasi_selesai = null;
                 } else {
                     $runningTime->addMinutes($duration);
-                    $service->estimasi_selesai = clone $runningTime;
+                    $estimatedCompletion = clone $runningTime;
+                    if ($service->is_indent && $service->estimasi_hari_indent > 0) {
+                        $estimatedCompletion->addDays((int) $service->estimasi_hari_indent);
+                    }
+                    
+                    if ($hasEstimated) {
+                        $service->estimasi_selesai = $estimatedCompletion;
+                    } else {
+                        $service->estimasi_selesai = null;
+                    }
                 }
                 
                 $service->saveQuietly();
@@ -333,6 +388,74 @@ class Service extends Model
         }
     }
 
+    public static function processExpiredIndents()
+    {
+        $expiredServices = self::where('is_indent', true)
+            ->where('status_indent', 'confirmed')
+            ->whereNotNull('indent_confirmed_at')
+            ->get();
+
+        foreach ($expiredServices as $service) {
+            $days = intval($service->estimasi_hari_indent ?? 0);
+            $expiryDate = $service->indent_confirmed_at->copy()->addDays($days);
+
+            if (now()->greaterThanOrEqualTo($expiryDate)) {
+                // Time has run out! Process this indent.
+                
+                // 1. Add to spareparts table if not exists, or increment if exists
+                $sparepart = \App\Models\Sparepart::where('nama_sparepart', $service->nama_sparepart_indent)->first();
+                if (!$sparepart) {
+                    $sparepart = \App\Models\Sparepart::create([
+                        'nama_sparepart' => $service->nama_sparepart_indent,
+                        'harga_jual' => $service->harga_sparepart_indent,
+                        'harga_beli' => $service->harga_sparepart_indent * 0.8, // 80% of selling price as default cost
+                        'stok' => 1,
+                        'deskripsi' => 'Otomatis ditambahkan dari indent pengerjaan #' . $service->no_referensi,
+                    ]);
+                } else {
+                    $sparepart->increment('stok', 1);
+                }
+
+                // 2. Create Service Detail
+                // First check if it's already added to avoid duplicates
+                $exists = \App\Models\ServiceDetail::where('service_id', $service->id)
+                    ->where('sparepart_id', $sparepart->id)
+                    ->exists();
+
+                if (!$exists) {
+                    \App\Models\ServiceDetail::create([
+                        'service_id' => $service->id,
+                        'sparepart_id' => $sparepart->id,
+                        'jumlah' => 1,
+                        'harga_satuan' => $service->harga_sparepart_indent,
+                        'subtotal' => $service->harga_sparepart_indent,
+                    ]);
+
+                    // Decrement stock since it's used for this service
+                    $sparepart->decrement('stok', 1);
+                }
+
+                // 3. Update status indent and service status
+                $updateData = [
+                    'status_indent' => 'completed',
+                ];
+
+                // If service is currently waiting for sparepart or in confirmed customer state,
+                // update its status to 'perbaikan' (repairing) so technician can proceed.
+                if ($service->status === 'sparepart' || $service->status === 'pelanggan_menyetujui') {
+                    $updateData['status'] = 'perbaikan';
+                }
+
+                $service->update($updateData);
+                
+                // Recalculate queue since status has updated
+                if ($service->teknisi_id) {
+                    self::recalculateQueue($service->teknisi_id);
+                }
+            }
+        }
+    }
+
     public function getNoAntrianAttribute()
     {
         if (!in_array($this->status, ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart', 'claim garansi', 'menunggu_persetujuan_pelanggan', 'pelanggan_menyetujui'])) {
@@ -396,6 +519,11 @@ class Service extends Model
         return $this->belongsTo(User::class, 'teknisi_id');
     }
 
+    public function kurir()
+    {
+        return $this->belongsTo(User::class, 'kurir_id');
+    }
+
     public function serviceFee()
     {
         return $this->belongsTo(ServiceFee::class, 'service_fee_id');
@@ -419,7 +547,7 @@ class Service extends Model
     public function getStatusLabelAttribute()
     {
         return [
-            'pending' => 'Pending (Menunggu)',
+            'pending' => $this->metode_pengiriman === 'pickup' ? 'Sedang Menunggu Kurir' : 'Pending (Menunggu)',
             'penugasan' => 'Penugasan Teknisi',
             'pemeriksaan' => 'Pemeriksaan Teknisi',
             'perbaikan' => 'Perbaikan Teknisi',
@@ -430,11 +558,17 @@ class Service extends Model
             'tidak_bisa_diperbaiki' => 'Tidak Bisa Diperbaiki',
             'dikembalikan' => 'Dikembalikan',
             'kurir_mengambil' => 'Kurir Sedang Dalam Perjalanan Mengambil',
+            'kurir_membawa' => 'Kurir Sudah Membawa Unit & Menuju Kantor',
             'unit_sampai_toko' => 'Unit Sudah Sampai Toko',
             'kurir_mengembalikan' => 'Kurir Sedang Dalam Perjalanan Mengembalikan',
             'pelanggan_menerima' => 'Pelanggan Sudah Menerima Unit',
             'menunggu_persetujuan_pelanggan' => 'Menunggu Persetujuan Pelanggan',
             'pelanggan_menyetujui' => 'Pelanggan Menyetujui',
+            'menunggu_pembayaran_awal' => 'Menunggu Pembayaran Awal (DP/Lunas)',
+            'menunggu_verifikasi_awal' => 'Menunggu Verifikasi Pembayaran Awal',
+            'menunggu_pembayaran_akhir' => 'Menunggu Pembayaran Pelunasan',
+            'menunggu_verifikasi_akhir' => 'Menunggu Verifikasi Pelunasan',
+            'pelunasan' => 'Pelunasan',
         ][$this->status] ?? $this->status;
     }
 
@@ -448,15 +582,21 @@ class Service extends Model
             'sparepart' => 'purple',
             'selesai' => 'emerald',
             'batal' => 'red',
-            'claim garansi' => 'indigo',
             'tidak_bisa_diperbaiki' => 'red',
+            'claim garansi' => 'indigo',
             'dikembalikan' => 'gray',
-            'kurir_mengambil' => 'orange',
+            'kurir_mengambil' => 'blue',
+            'kurir_membawa' => 'orange',
             'unit_sampai_toko' => 'indigo',
             'kurir_mengembalikan' => 'blue',
             'pelanggan_menerima' => 'emerald',
             'menunggu_persetujuan_pelanggan' => 'orange',
             'pelanggan_menyetujui' => 'emerald',
+            'menunggu_pembayaran_awal' => 'orange',
+            'menunggu_verifikasi_awal' => 'cyan',
+            'menunggu_pembayaran_akhir' => 'orange',
+            'menunggu_verifikasi_akhir' => 'cyan',
+            'pelunasan' => 'cyan',
         ][$this->status] ?? 'gray';
     }
 }

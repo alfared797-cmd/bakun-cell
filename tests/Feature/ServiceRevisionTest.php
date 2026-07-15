@@ -759,7 +759,7 @@ class ServiceRevisionTest extends TestCase
         $responsePost->assertRedirect();
         
         $service->refresh();
-        $this->assertEquals('pelanggan_menerima', $service->status);
+        $this->assertEquals('selesai', $service->status);
     }
 
     public function test_offline_service_cost_approval_flow()
@@ -1165,13 +1165,542 @@ class ServiceRevisionTest extends TestCase
         $this->assertNotNull($service->estimasi_selesai);
         $this->assertEquals('10:50', $service->estimasi_selesai->format('H:i'));
 
-        // Update the service to set estimasi_waktu to null (0) to check 30 minutes default for active task
+        // Update the service to set estimasi_waktu to null (0) to check that estimasi_selesai is null
         $service->update(['estimasi_waktu' => null]);
         
         // Triggers recalculation since estimasi_waktu changed
         $service->refresh();
-        $this->assertNotNull($service->estimasi_selesai);
-        // Should default to 30 minutes
-        $this->assertEquals('10:30', $service->estimasi_selesai->format('H:i'));
+        $this->assertNull($service->estimasi_selesai);
+    }
+
+    public function test_customer_can_choose_payment_option_and_generate_invoice()
+    {
+        $customer = User::create([
+            'name' => 'Test Customer',
+            'email' => 'cust_p1@test.com',
+            'phone' => '081234567801',
+            'password' => bcrypt('password'),
+            'role' => 'customer'
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'no_referensi' => 'DP-001',
+            'jenis_perangkat' => 'Phone X',
+            'keluhan_utama' => 'Layar sentuh mati',
+            'status' => 'menunggu_persetujuan_pelanggan',
+            'biaya_jasa' => 100000,
+        ]);
+
+        // Customer chooses DP (50%)
+        $response = $this->actingAs($customer)->post(route('customer.services.confirm', $service->id), [
+            'decision' => 'setuju',
+            'pilihan_pembayaran_awal' => 'dp',
+        ]);
+
+        $response->assertStatus(302);
+        $service->refresh();
+        
+        $this->assertEquals('setuju', $service->persetujuan_biaya);
+        $this->assertEquals('dp', $service->pilihan_pembayaran_awal);
+        // Biaya Jasa (100,000) = 100,000 (biaya_cek_awal is waived when approved)
+        $this->assertEquals(100000, $service->total_biaya);
+        $this->assertEquals(50000, $service->nominal_pembayaran_awal);
+        $this->assertEquals('menunggu_pembayaran_awal', $service->status);
+        $this->assertEquals('belum_dibayar', $service->status_pembayaran_awal);
+    }
+
+    public function test_customer_can_upload_initial_payment_proof()
+    {
+        $customer = User::create([
+            'name' => 'Test Customer',
+            'email' => 'cust_p2@test.com',
+            'phone' => '081234567802',
+            'password' => bcrypt('password'),
+            'role' => 'customer'
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'no_referensi' => 'DP-002',
+            'jenis_perangkat' => 'Phone X',
+            'keluhan_utama' => 'Layar sentuh mati',
+            'status' => 'menunggu_pembayaran_awal',
+            'nominal_pembayaran_awal' => 60000,
+            'biaya_jasa' => 100000,
+        ]);
+
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $file = \Illuminate\Http\UploadedFile::fake()->image('receipt.jpg');
+
+        $response = $this->actingAs($customer)->post(route('customer.services.upload_dp', $service->id), [
+            'bukti_pembayaran_awal' => $file,
+        ]);
+
+        $response->assertStatus(302);
+        $service->refresh();
+
+        $this->assertEquals('menunggu_verifikasi_awal', $service->status);
+        $this->assertEquals('menunggu_verifikasi', $service->status_pembayaran_awal);
+        $this->assertNotNull($service->bukti_pembayaran_awal);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($service->bukti_pembayaran_awal);
+    }
+
+    public function test_admin_can_approve_initial_payment_and_assign_technician_queue()
+    {
+        $admin = User::create([
+            'name' => 'Admin User',
+            'email' => 'admin_p3@test.com',
+            'phone' => '081234567803',
+            'password' => bcrypt('password'),
+            'role' => 'admin'
+        ]);
+
+        $customer = User::create([
+            'name' => 'Test Customer',
+            'email' => 'cust_p3@test.com',
+            'phone' => '081234567804',
+            'password' => bcrypt('password'),
+            'role' => 'customer'
+        ]);
+
+        $teknisi = User::create([
+            'name' => 'Teknisi User',
+            'email' => 'tek_p3@test.com',
+            'phone' => '081234567805',
+            'password' => bcrypt('password'),
+            'role' => 'teknisi'
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'teknisi_id' => $teknisi->id,
+            'no_referensi' => 'DP-003',
+            'jenis_perangkat' => 'Phone X',
+            'keluhan_utama' => 'Layar sentuh mati',
+            'status' => 'menunggu_verifikasi_awal',
+            'pilihan_pembayaran_awal' => 'dp',
+            'nominal_pembayaran_awal' => 60000,
+            'biaya_jasa' => 100000,
+            'bukti_pembayaran_awal' => 'proofs_pembayaran_awal/test.jpg',
+            'status_pembayaran_awal' => 'menunggu_verifikasi',
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('admin.services.verify_dp', $service->id), [
+            'action' => 'setuju',
+        ]);
+
+        $response->assertStatus(302);
+        $service->refresh();
+
+        $this->assertEquals('lunas', $service->status_pembayaran_awal);
+        $this->assertEquals(60000, $service->dp_dibayar);
+        $this->assertEquals('pelanggan_menyetujui', $service->status);
+        $this->assertEquals(1, $service->no_antrian_aktif); // Should now be in the active queue
+    }
+
+    public function test_admin_can_reject_initial_payment_with_reason()
+    {
+        $admin = User::create([
+            'name' => 'Admin User',
+            'email' => 'admin_p4@test.com',
+            'phone' => '081234567806',
+            'password' => bcrypt('password'),
+            'role' => 'admin'
+        ]);
+
+        $customer = User::create([
+            'name' => 'Test Customer',
+            'email' => 'cust_p4@test.com',
+            'phone' => '081234567807',
+            'password' => bcrypt('password'),
+            'role' => 'customer'
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'no_referensi' => 'DP-004',
+            'jenis_perangkat' => 'Phone X',
+            'keluhan_utama' => 'Layar sentuh mati',
+            'status' => 'menunggu_verifikasi_awal',
+            'pilihan_pembayaran_awal' => 'dp',
+            'nominal_pembayaran_awal' => 60000,
+            'biaya_jasa' => 100000,
+            'bukti_pembayaran_awal' => 'proofs_pembayaran_awal/test.jpg',
+            'status_pembayaran_awal' => 'menunggu_verifikasi',
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('admin.services.verify_dp', $service->id), [
+            'action' => 'tolak',
+            'catatan_penolakan_awal' => 'Bukti transfer tidak terbaca.',
+        ]);
+
+        $response->assertStatus(302);
+        $service->refresh();
+
+        $this->assertEquals('ditolak', $service->status_pembayaran_awal);
+        $this->assertEquals('Bukti transfer tidak terbaca.', $service->catatan_penolakan_awal);
+        $this->assertEquals('menunggu_pembayaran_awal', $service->status);
+    }
+
+    public function test_customer_can_upload_final_payment_proof()
+    {
+        $customer = User::create([
+            'name' => 'Test Customer',
+            'email' => 'cust_p5@test.com',
+            'phone' => '081234567808',
+            'password' => bcrypt('password'),
+            'role' => 'customer'
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'no_referensi' => 'DP-005',
+            'jenis_perangkat' => 'Phone X',
+            'keluhan_utama' => 'Layar sentuh mati',
+            'status' => 'selesai',
+            'pilihan_pembayaran_awal' => 'dp',
+            'nominal_pembayaran_awal' => 60000,
+            'dp_dibayar' => 60000,
+            'biaya_jasa' => 100000,
+        ]);
+
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $file = \Illuminate\Http\UploadedFile::fake()->image('final_receipt.jpg');
+
+        $response = $this->actingAs($customer)->post(route('customer.services.select_pelunasan', $service->id), [
+            'metode_pelunasan' => 'transfer',
+            'bukti_pembayaran_akhir' => $file,
+        ]);
+
+        $response->assertStatus(302);
+        $service->refresh();
+
+        $this->assertEquals('transfer', $service->metode_pelunasan);
+        $this->assertEquals('pelunasan', $service->status);
+        $this->assertEquals('menunggu_verifikasi', $service->status_pembayaran_akhir);
+        $this->assertNotNull($service->bukti_pembayaran_akhir);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($service->bukti_pembayaran_akhir);
+    }
+
+    public function test_admin_can_verify_final_payment_to_complete_service()
+    {
+        $admin = User::create([
+            'name' => 'Admin User',
+            'email' => 'admin_p6@test.com',
+            'phone' => '081234567809',
+            'password' => bcrypt('password'),
+            'role' => 'admin'
+        ]);
+
+        $customer = User::create([
+            'name' => 'Test Customer',
+            'email' => 'cust_p6@test.com',
+            'phone' => '081234567810',
+            'password' => bcrypt('password'),
+            'role' => 'customer'
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'no_referensi' => 'DP-006',
+            'jenis_perangkat' => 'Phone X',
+            'keluhan_utama' => 'Layar sentuh mati',
+            'status' => 'menunggu_verifikasi_akhir',
+            'metode_pengiriman' => 'dropoff',
+            'pilihan_pembayaran_awal' => 'dp',
+            'nominal_pembayaran_awal' => 60000,
+            'dp_dibayar' => 60000,
+            'biaya_jasa' => 100000,
+            'metode_pelunasan' => 'transfer',
+            'bukti_pembayaran_akhir' => 'proofs_pembayaran_akhir/test.jpg',
+            'status_pembayaran_akhir' => 'menunggu_verifikasi',
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('admin.services.verify_pelunasan', $service->id), [
+            'action' => 'setuju',
+        ]);
+
+        $response->assertStatus(302);
+        $service->refresh();
+
+        $this->assertEquals('lunas', $service->status_pembayaran_akhir);
+        $this->assertEquals('selesai', $service->status); // dropoff goes directly to selesai
+    }
+
+    public function test_admin_can_bypass_pelunasan_for_cash_on_store()
+    {
+        $admin = User::create([
+            'name' => 'Admin User',
+            'email' => 'admin_p7@test.com',
+            'phone' => '081234567811',
+            'password' => bcrypt('password'),
+            'role' => 'admin'
+        ]);
+
+        $customer = User::create([
+            'name' => 'Test Customer',
+            'email' => 'cust_p7@test.com',
+            'phone' => '081234567814',
+            'password' => bcrypt('password'),
+            'role' => 'customer'
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'no_referensi' => 'DP-007',
+            'jenis_perangkat' => 'Phone X',
+            'keluhan_utama' => 'Layar sentuh mati',
+            'status' => 'selesai',
+            'metode_pengiriman' => 'dropoff',
+            'pilihan_pembayaran_awal' => 'dp',
+            'nominal_pembayaran_awal' => 60000,
+            'dp_dibayar' => 60000,
+            'biaya_jasa' => 100000,
+            'metode_pelunasan' => 'tunai_toko',
+            'status_pembayaran_akhir' => 'belum_dibayar',
+        ]);
+
+        $response = $this->actingAs($admin)->post(route('admin.services.handover_offline', $service->id));
+
+        $response->assertStatus(302);
+        $service->refresh();
+
+        $this->assertEquals('tunai_toko', $service->metode_pelunasan);
+        $this->assertEquals('lunas', $service->status_pembayaran_akhir);
+        $this->assertEquals('selesai', $service->status);
+    }
+
+    public function test_manual_estimation_and_indent_sparepart_flow()
+    {
+        $customer = User::create([
+            'name' => 'Indent Customer',
+            'email' => 'indent_cust@test.com',
+            'phone' => '081234567899',
+            'password' => bcrypt('password'),
+            'role' => 'customer'
+        ]);
+
+        $teknisi = User::create([
+            'name' => 'Teknisi User',
+            'email' => 'teknisi_indent@test.com',
+            'phone' => '081234567892',
+            'password' => bcrypt('password'),
+            'role' => 'teknisi'
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'teknisi_id' => $teknisi->id,
+            'no_referensi' => 'INDENT-001',
+            'jenis_perangkat' => 'Oppo S10',
+            'keluhan_utama' => 'Layar retak',
+            'metode_pengiriman' => 'dropoff',
+            'status' => 'penugasan',
+            'biaya_jasa' => 0,
+        ]);
+
+        // 1. Technician updates status with manual estimasi_waktu and requests indent
+        $response = $this->actingAs($teknisi)->patchJson("/api/technician/tasks/{$service->id}/status", [
+            'status' => 'sparepart',
+            'deskripsi_perbaikan' => 'Butuh indent LCD original Oppo',
+            'kategori_kerusakan' => 'ringan',
+            'estimasi_waktu' => 90,
+            'is_indent' => true,
+            'nama_sparepart_indent' => 'LCD Original Oppo S10',
+            'is_one_stop' => false,
+            'spareparts' => []
+        ]);
+
+        $response->assertStatus(200);
+        $service->refresh();
+
+        $this->assertEquals(90, $service->estimasi_waktu);
+        $this->assertTrue((bool)$service->is_indent);
+        $this->assertEquals('LCD Original Oppo S10', $service->nama_sparepart_indent);
+        $this->assertEquals('requested', $service->status_indent);
+
+        // 2. Admin approves indent by setting price and estimation days
+        $admin = User::create([
+            'name' => 'Admin User',
+            'email' => 'admin_indent@test.com',
+            'phone' => '081234567811',
+            'password' => bcrypt('password'),
+            'role' => 'admin'
+        ]);
+
+        $responseAdmin = $this->actingAs($admin)->post("/admin/spareparts/indent/{$service->id}", [
+            'harga_sparepart_indent' => 250000,
+            'estimasi_hari_indent' => 5
+        ]);
+
+        $responseAdmin->assertRedirect();
+        $service->refresh();
+
+        $this->assertEquals('approved', $service->status_indent);
+        $this->assertEquals(250000, $service->harga_sparepart_indent);
+        $this->assertEquals(5, $service->estimasi_hari_indent);
+        $this->assertEquals('menunggu_persetujuan_pelanggan', $service->status);
+
+        // verify estimasi_selesai matches base time + estimasi_waktu (90 mins) + estimasi_hari_indent (5 days)
+        $base = $service->waktu_pickup ?: $service->created_at;
+        $expectedCompletion = $base->copy()->addMinutes(90)->addDays(5);
+        $this->assertEquals($expectedCompletion->toDateTimeString(), $service->estimasi_selesai->toDateTimeString());
+
+        // recalculation check: biaya_jasa for ringan is 30,000 + 250,000 indent price = 280,000 total_biaya
+        $this->assertEquals(280000, $service->total_biaya);
+
+        // 3. Customer approves the estimate and indent
+        $responseCustomer = $this->actingAs($customer)->post(route('customer.services.confirm', $service->id), [
+            'decision' => 'setuju',
+            'pilihan_pembayaran_awal' => 'dp'
+        ]);
+
+        $responseCustomer->assertRedirect();
+        $service->refresh();
+
+        $this->assertEquals('confirmed', $service->status_indent);
+        $this->assertEquals('menunggu_pembayaran_awal', $service->status);
+        $this->assertEquals('setuju', $service->persetujuan_biaya);
+    }
+
+    public function test_automatic_indent_sparepart_ingestion_on_expiry()
+    {
+        $customer = User::create([
+            'name' => 'Indent Expiry Customer',
+            'email' => 'indent_expiry_cust@test.com',
+            'phone' => '081234567889',
+            'password' => bcrypt('password'),
+            'role' => 'customer'
+        ]);
+
+        $teknisi = User::create([
+            'name' => 'Teknisi Expiry User',
+            'email' => 'teknisi_expiry@test.com',
+            'phone' => '081234567882',
+            'password' => bcrypt('password'),
+            'role' => 'teknisi'
+        ]);
+
+        // Create a service with confirmed indent status
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'teknisi_id' => $teknisi->id,
+            'no_referensi' => 'INDENT-EXP-001',
+            'jenis_perangkat' => 'Oppo S10',
+            'keluhan_utama' => 'Layar retak',
+            'metode_pengiriman' => 'dropoff',
+            'status' => 'sparepart',
+            'biaya_jasa' => 30000,
+            'is_indent' => true,
+            'nama_sparepart_indent' => 'Baterai Oppo S10',
+            'harga_sparepart_indent' => 150000,
+            'estimasi_hari_indent' => 2,
+            'status_indent' => 'confirmed',
+            'indent_confirmed_at' => now()->subDays(3), // elapsed time (3 days ago > 2 days estimate)
+        ]);
+
+        // Verify spareparts table does not have 'Baterai Oppo S10' yet
+        $this->assertDatabaseMissing('spareparts', [
+            'nama_sparepart' => 'Baterai Oppo S10'
+        ]);
+
+        // Process expired indents
+        Service::processExpiredIndents();
+
+        $service->refresh();
+
+        // 1. status_indent should be completed
+        $this->assertEquals('completed', $service->status_indent);
+
+        // 2. service status should update to 'perbaikan' so the technician can continue
+        $this->assertEquals('perbaikan', $service->status);
+
+        // 3. spareparts table must contain the indented sparepart
+        $this->assertDatabaseHas('spareparts', [
+            'nama_sparepart' => 'Baterai Oppo S10',
+            'harga_jual' => 150000
+        ]);
+
+        // 4. service details must contain a link to this sparepart
+        $sparepart = \App\Models\Sparepart::where('nama_sparepart', 'Baterai Oppo S10')->first();
+        $this->assertNotNull($sparepart);
+        $this->assertDatabaseHas('service_details', [
+            'service_id' => $service->id,
+            'sparepart_id' => $sparepart->id,
+            'jumlah' => 1,
+            'harga_satuan' => 150000,
+            'subtotal' => 150000
+        ]);
+        
+        // 5. stock of the sparepart should be 0 because it's immediately used
+        $this->assertEquals(0, $sparepart->stok);
+    }
+
+    public function test_payment_flow_for_failed_and_canceled_services()
+    {
+        $customer = \App\Models\User::create([
+            'name' => 'Failed Customer',
+            'email' => 'failed_cust@test.com',
+            'phone' => '081234567999',
+            'password' => bcrypt('password'),
+            'role' => 'customer'
+        ]);
+
+        $admin = \App\Models\User::create([
+            'name' => 'Admin User',
+            'email' => 'admin_p8@test.com',
+            'phone' => '081234567812',
+            'password' => bcrypt('password'),
+            'role' => 'admin'
+        ]);
+
+        $service = Service::create([
+            'customer_id' => $customer->id,
+            'no_referensi' => 'FAIL-001',
+            'jenis_perangkat' => 'Phone Y',
+            'keluhan_utama' => 'Mati total',
+            'status' => 'tidak_bisa_diperbaiki',
+            'biaya_cek_awal' => 20000,
+            'metode_pengiriman' => 'pickup',
+            'alamat_pickup' => 'Alamat A',
+            'latitude' => -7.940102,
+            'longitude' => 112.100000,
+            'dp_dibayar' => 0,
+            'biaya_jasa' => 0,
+        ]);
+
+        // 1. Verify total_biaya is correctly recalculated to 35000 (biaya_cek_awal + biaya_antar_jemput)
+        $this->assertEquals(35000, $service->total_biaya);
+
+        // 2. Customer uploads final payment proof
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $file = \Illuminate\Http\UploadedFile::fake()->image('proof.jpg');
+
+        $response = $this->actingAs($customer)->post(route('customer.services.select_pelunasan', $service->id), [
+            'metode_pelunasan' => 'transfer',
+            'bukti_pembayaran_akhir' => $file,
+        ]);
+
+        $response->assertStatus(302);
+        $service->refresh();
+
+        // Verify status is pelunasan and status_sebelum_pelunasan is set to 'tidak_bisa_diperbaiki'
+        $this->assertEquals('pelunasan', $service->status);
+        $this->assertEquals('tidak_bisa_diperbaiki', $service->status_sebelum_pelunasan);
+        $this->assertEquals(35000, $service->total_biaya); // total_biaya must remain 35000 even in pelunasan status
+
+        // 3. Admin rejects final payment, status should revert to 'tidak_bisa_diperbaiki'
+        $response = $this->actingAs($admin)->post(route('admin.services.verify_pelunasan', $service->id), [
+            'action' => 'tolak',
+            'catatan_penolakan_akhir' => 'Bukti transfer tidak terbaca',
+        ]);
+
+        $response->assertStatus(302);
+        $service->refresh();
+
+        $this->assertEquals('tidak_bisa_diperbaiki', $service->status);
+        $this->assertEquals('ditolak', $service->status_pembayaran_akhir);
     }
 }
+

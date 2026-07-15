@@ -15,7 +15,7 @@ class UserController extends Controller
         
         $query = User::query();
         
-        if ($role && in_array($role, ['customer', 'teknisi'])) {
+        if ($role && in_array($role, ['customer', 'teknisi', 'kurir'])) {
             $query->where('role', $role);
         }
 
@@ -32,12 +32,13 @@ class UserController extends Controller
         $totalUsers = User::count();
         $totalPelanggan = User::where('role', 'customer')->count();
         $totalTeknisi = User::where('role', 'teknisi')->count();
+        $totalKurir = User::where('role', 'kurir')->count();
         $newThisMonth = User::whereMonth('created_at', now()->month)
                             ->whereYear('created_at', now()->year)
                             ->count();
 
         return view('admin.users.index', compact(
-            'users', 'totalUsers', 'totalPelanggan', 'totalTeknisi', 'newThisMonth', 'role'
+            'users', 'totalUsers', 'totalPelanggan', 'totalTeknisi', 'totalKurir', 'newThisMonth', 'role'
         ));
     }
 
@@ -108,5 +109,70 @@ class UserController extends Controller
 
         return redirect()->route('admin.users.index', ['role' => 'teknisi'])
             ->with('success', 'Akun teknisi berhasil diperbarui.');
+    }
+
+    // ============ KURIR METHODS ============
+
+    public function createKurir()
+    {
+        return view('admin.users.create_kurir');
+    }
+
+    public function storeKurir(Request $request)
+    {
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'phone' => $request->phone,
+            'role' => 'kurir',
+            'password' => \Illuminate\Support\Facades\Hash::make($request->password),
+        ]);
+
+        return redirect()->route('admin.users.index', ['role' => 'kurir'])
+            ->with('success', 'Akun kurir berhasil ditambahkan.');
+    }
+
+    public function editKurir(User $user)
+    {
+        if ($user->role !== 'kurir') {
+            abort(404);
+        }
+        return view('admin.users.edit_kurir', compact('user'));
+    }
+
+    public function updateKurir(Request $request, User $user)
+    {
+        if ($user->role !== 'kurir') {
+            abort(404);
+        }
+
+        $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $data = [
+            'name' => $request->name,
+            'email' => $request->email,
+            'phone' => $request->phone,
+        ];
+
+        if ($request->filled('password')) {
+            $data['password'] = \Illuminate\Support\Facades\Hash::make($request->password);
+        }
+
+        $user->update($data);
+
+        return redirect()->route('admin.users.index', ['role' => 'kurir'])
+            ->with('success', 'Akun kurir berhasil diperbarui.');
     }
 }

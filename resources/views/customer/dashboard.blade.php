@@ -80,10 +80,19 @@
                                 <span class="text-[10px] font-black uppercase text-blue-500 tracking-widest bg-blue-50 px-3 py-1 rounded-full mb-3 inline-block">Ref: #{{ $service->no_referensi }}</span>
                                 <h4 class="text-xl font-black text-[#14325a]">{{ $service->jenis_perangkat }}</h4>
                             </div>
-                            <span class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest
-                                @if($service->status == 'pending') bg-orange-100 text-orange-600 border border-orange-200
-                                @else bg-cyan-100 text-cyan-700 border border-cyan-200 @endif">
-                                {{ $service->status }}
+                            <span class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border
+                                @if($service->status == 'pending' || $service->status == 'kurir_membawa') bg-orange-50 text-orange-600 border-orange-100
+                                @elseif($service->status == 'kurir_mengambil') bg-blue-50 text-blue-600 border-blue-100
+                                @elseif($service->status == 'penugasan' || $service->status == 'unit_sampai_toko') bg-indigo-50 text-indigo-600 border-indigo-100
+                                @elseif($service->status == 'pemeriksaan') bg-cyan-50 text-cyan-600 border-cyan-100
+                                @elseif($service->status == 'perbaikan' || $service->status == 'kurir_mengembalikan') bg-blue-50 text-blue-600 border-blue-100
+                                @elseif($service->status == 'sparepart') bg-purple-50 text-purple-600 border-purple-100
+                                @elseif($service->status == 'selesai' || $service->status == 'pelanggan_menerima') bg-emerald-50 text-emerald-600 border-emerald-100
+                                @elseif($service->status == 'pelunasan') bg-cyan-50 text-cyan-600 border-cyan-100
+                                @elseif($service->status == 'tidak_bisa_diperbaiki') bg-red-50 text-red-600 border-red-100
+                                @elseif($service->status == 'dikembalikan') bg-gray-50 text-gray-600 border-gray-100
+                                @else bg-red-50 text-red-600 border-red-100 @endif">
+                                {{ $service->status_label }}
                             </span>
                         </div>
                         
@@ -127,7 +136,7 @@
             </div>
             <div>
                 <h4 class="text-lg font-black text-[#14325a] mb-2">Layanan Pickup Tersedia</h4>
-                <p class="text-[#14325a]/60 text-sm font-medium leading-relaxed">Terlalu sibuk untuk ke toko? Teknisi kami siap menjemput perangkat Anda. Cukup pilih opsi 'Pickup Teknisi' saat mengajukan perbaikan.</p>
+                <p class="text-[#14325a]/60 text-sm font-medium leading-relaxed">Terlalu sibuk untuk ke toko? Kurir kami siap menjemput perangkat Anda. Cukup pilih opsi 'Pickup Kurir' saat mengajukan perbaikan.</p>
             </div>
         </div>
         <div class="bg-purple-50 border border-purple-100 rounded-[40px] p-8 flex items-start">

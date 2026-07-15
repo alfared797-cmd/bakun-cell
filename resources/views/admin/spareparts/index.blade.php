@@ -113,6 +113,159 @@
         </form>
     </div>
 
+    @if(isset($indentRequests) && $indentRequests->isNotEmpty())
+    <!-- Section Request Indent -->
+    <div class="bg-white rounded-[20px] border border-red-100 bg-red-50/10 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] mb-8 overflow-hidden" x-data="{ indentModalOpen: false, serviceId: null, sparepartName: '', refNo: '' }">
+        <div class="p-6 border-b border-red-50 flex justify-between items-center bg-red-50/10">
+            <div>
+                <h3 class="font-extrabold text-[#14325a] text-[17px] flex items-center">
+                    <i class="fa-solid fa-truck-fast mr-2 text-red-500 animate-pulse"></i> Permintaan Indent Sparepart dari Teknisi
+                </h3>
+                <p class="text-[13px] font-medium text-gray-500 mt-1">Daftar perbaikan yang membutuhkan sparepart yang belum terdaftar di sistem.</p>
+            </div>
+            <span class="bg-red-500 text-white px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider">
+                {{ $indentRequests->count() }} Permintaan
+            </span>
+        </div>
+        <div class="overflow-x-auto p-4">
+            <table class="w-full text-left text-sm whitespace-nowrap">
+                <thead class="text-gray-500 font-bold text-[11px] uppercase tracking-wider">
+                    <tr>
+                        <th class="px-6 py-3 border-b border-gray-150">Order Ref</th>
+                        <th class="px-6 py-3 border-b border-gray-150">Jenis Perangkat</th>
+                        <th class="px-6 py-3 border-b border-gray-150">Nama Sparepart</th>
+                        <th class="px-6 py-3 border-b border-gray-150">Teknisi</th>
+                        <th class="px-6 py-3 border-b border-gray-150 text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50">
+                    @foreach($indentRequests as $req)
+                    <tr class="hover:bg-red-50/30 transition-colors">
+                        <td class="px-6 py-4 font-black text-blue-600 text-[14px]">#{{ $req->no_referensi }}</td>
+                        <td class="px-6 py-4 font-bold text-gray-800">{{ $req->jenis_perangkat }}</td>
+                        <td class="px-6 py-4 font-extrabold text-red-700 bg-red-50/30 rounded-xl px-3 py-1 inline-block mt-2">{{ $req->nama_sparepart_indent }}</td>
+                        <td class="px-6 py-4 text-gray-500 font-medium">{{ $req->teknisi->name ?? '-' }}</td>
+                        <td class="px-6 py-4 text-center">
+                            <button type="button" @click="indentModalOpen = true; serviceId = {{ $req->id }}; sparepartName = '{{ addslashes($req->nama_sparepart_indent) }}'; refNo = '{{ $req->no_referensi }}'" class="bg-[#0f76cd] text-white px-4 py-2 rounded-xl text-[12px] font-bold hover:bg-[#0c62ab] transition-all shadow-md shadow-blue-500/10 flex items-center justify-center mx-auto">
+                                <i class="fa-solid fa-coins mr-1.5"></i> Tentukan Harga & Waktu
+                            </button>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Indent Modal -->
+        <div x-show="indentModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-[#14325a]/40 backdrop-blur-sm" x-transition.opacity style="display: none;">
+            <div @click.away="indentModalOpen = false" class="bg-white rounded-[24px] p-8 max-w-md w-full mx-4 shadow-2xl relative"
+                 x-transition:enter="transition ease-out duration-300"
+                 x-transition:enter-start="opacity-0 translate-y-8 scale-95"
+                 x-transition:enter-end="opacity-100 translate-y-0 scale-100">
+                
+                <h3 class="text-xl font-extrabold text-[#14325a] mb-5 flex items-center">
+                    <i class="fa-solid fa-truck-fast text-blue-500 mr-2"></i> Tentukan Rincian Indent
+                </h3>
+                
+                <div class="mb-5 bg-blue-50/50 border border-blue-100 rounded-2xl p-4">
+                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Order / Sparepart</p>
+                    <p class="font-bold text-[#14325a] text-sm">Order: <span class="font-extrabold text-blue-600" x-text="refNo"></span></p>
+                    <p class="font-bold text-[#14325a] text-sm">Sparepart: <span class="font-extrabold text-red-700" x-text="sparepartName"></span></p>
+                </div>
+
+                <form x-bind:action="'/admin/spareparts/indent/' + serviceId" method="POST">
+                    @csrf
+                    <div class="space-y-4 mb-8">
+                        <div>
+                            <label class="block text-[11px] font-black text-gray-400 uppercase tracking-widest mb-2">Harga Jual (Rp)</label>
+                            <input type="number" name="harga_sparepart_indent" required min="0" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-bold text-gray-700" placeholder="Masukkan harga jual sparepart...">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-black text-gray-400 uppercase tracking-widest mb-2">Estimasi Waktu Indent (Hari)</label>
+                            <input type="number" name="estimasi_hari_indent" required min="1" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-bold text-gray-700" placeholder="Contoh: 5">
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button type="button" @click="indentModalOpen = false" class="flex-1 px-4 py-3.5 bg-gray-50 text-gray-600 font-bold rounded-xl hover:bg-gray-100 transition-colors border border-gray-200">
+                            Batal
+                        </button>
+                        <button type="submit" class="flex-1 px-4 py-3.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-500/30">
+                            Kirim ke Pelanggan
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    @if(isset($activeIndents) && $activeIndents->isNotEmpty())
+    <!-- Section Sparepart Sedang Indent -->
+    <div class="bg-white rounded-[20px] border border-blue-100 bg-blue-50/5 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] mb-8 overflow-hidden">
+        <div class="p-6 border-b border-blue-50 flex justify-between items-center bg-blue-50/10">
+            <div>
+                <h3 class="font-extrabold text-[#14325a] text-[17px] flex items-center">
+                    <i class="fa-solid fa-hourglass-half mr-2 text-[#0f76cd] animate-pulse"></i> Daftar Sparepart Sedang Indent (Disetujui Pelanggan)
+                </h3>
+                <p class="text-[13px] font-medium text-gray-500 mt-1">Daftar sparepart yang telah disetujui oleh pelanggan dan dalam proses indent.</p>
+            </div>
+            <span class="bg-[#0f76cd] text-white px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider">
+                {{ $activeIndents->count() }} Sparepart
+            </span>
+        </div>
+        <div class="overflow-x-auto p-4">
+            <table class="w-full text-left text-sm whitespace-nowrap">
+                <thead class="text-gray-500 font-bold text-[11px] uppercase tracking-wider">
+                    <tr>
+                        <th class="px-6 py-3 border-b border-gray-150">Order Ref</th>
+                        <th class="px-6 py-3 border-b border-gray-150">Nama Sparepart</th>
+                        <th class="px-6 py-3 border-b border-gray-150">Harga Jual</th>
+                        <th class="px-6 py-3 border-b border-gray-150">Sisa Waktu Indent</th>
+                        <th class="px-6 py-3 border-b border-gray-150">Tanggal Konfirmasi</th>
+                        <th class="px-6 py-3 border-b border-gray-150 text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50">
+                    @foreach($activeIndents as $active)
+                    @php
+                        $days = intval($active->estimasi_hari_indent ?? 0);
+                        $expiry = $active->indent_confirmed_at ? $active->indent_confirmed_at->copy()->addDays($days) : null;
+                        $remainingDays = $expiry ? ceil(now()->diffInHours($expiry, false) / 24) : 0;
+                    @endphp
+                    <tr class="hover:bg-blue-50/20 transition-colors">
+                        <td class="px-6 py-4 font-black text-blue-600 text-[14px]">
+                            <a href="/admin/services/{{ $active->id }}" class="hover:underline">#{{ $active->no_referensi }}</a>
+                        </td>
+                        <td class="px-6 py-4 font-extrabold text-[#14325a]">{{ $active->nama_sparepart_indent }}</td>
+                        <td class="px-6 py-4 font-bold text-gray-800">Rp {{ number_format($active->harga_sparepart_indent, 0, ',', '.') }}</td>
+                        <td class="px-6 py-4 font-bold text-orange-600">
+                            @if($remainingDays > 0)
+                                <span class="bg-orange-50 text-orange-600 px-3 py-1 rounded-xl border border-orange-100 flex items-center inline-flex">
+                                    <i class="fa-solid fa-clock mr-1 text-[12px]"></i> {{ $remainingDays }} hari lagi
+                                </span>
+                            @else
+                                <span class="bg-green-50 text-green-600 px-3 py-1 rounded-xl border border-green-100 flex items-center inline-flex">
+                                    <i class="fa-solid fa-circle-check mr-1 text-[12px]"></i> Siap diproses
+                                </span>
+                            @endif
+                        </td>
+                        <td class="px-6 py-4 text-gray-500 font-medium">
+                            {{ $active->indent_confirmed_at ? $active->indent_confirmed_at->format('d M Y, H:i') : '-' }}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="bg-blue-100 text-blue-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                                Sedang Indent
+                            </span>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @endif
+
     <!-- Table Section -->
     <div class="bg-white rounded-[20px] border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] mb-8 overflow-hidden" x-data="{ modalOpen: false, deleteId: null, deleteName: '' }">
         <div class="p-6 border-b border-gray-50 flex justify-between items-center bg-white">

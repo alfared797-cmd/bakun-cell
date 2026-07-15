@@ -40,6 +40,23 @@ class UserSeeder extends Seeder
             ]);
         }
 
+        // 2.5 Couriers
+        $couriers = [
+            ['name' => 'Feri Kurir', 'email' => 'feri@gmail.com'],
+            ['name' => 'Guntur Kurir', 'email' => 'guntur@gmail.com'],
+        ];
+
+        foreach ($couriers as $cour) {
+            User::create([
+                'name' => $cour['name'],
+                'email' => $cour['email'],
+                'password' => Hash::make('password'),
+                'role' => 'kurir',
+                'phone' => '0899' . rand(10000000, 99999999),
+                'email_verified_at' => now(),
+            ]);
+        }
+
         // 3. Customers
         $customers = [
             ['name' => 'Rizky Pratama', 'email' => 'rizky@gmail.com'],

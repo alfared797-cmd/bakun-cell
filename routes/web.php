@@ -29,12 +29,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/admin/users/teknisi', [UserController::class, 'storeTeknisi'])->name('admin.users.teknisi.store');
         Route::get('/admin/users/teknisi/{user}/edit', [UserController::class, 'editTeknisi'])->name('admin.users.teknisi.edit');
         Route::put('/admin/users/teknisi/{user}', [UserController::class, 'updateTeknisi'])->name('admin.users.teknisi.update');
+        Route::get('/admin/users/kurir/create', [UserController::class, 'createKurir'])->name('admin.users.kurir.create');
+        Route::post('/admin/users/kurir', [UserController::class, 'storeKurir'])->name('admin.users.kurir.store');
+        Route::get('/admin/users/kurir/{user}/edit', [UserController::class, 'editKurir'])->name('admin.users.kurir.edit');
+        Route::put('/admin/users/kurir/{user}', [UserController::class, 'updateKurir'])->name('admin.users.kurir.update');
         Route::delete('/admin/users/{user}', [UserController::class, 'destroy'])->name('admin.users.destroy');
         
+        Route::post('/admin/spareparts/indent/{service}', [SparepartController::class, 'approveIndent'])->name('admin.spareparts.approve_indent');
         Route::resource('/admin/spareparts', SparepartController::class)->names('admin.spareparts');
         Route::resource('/admin/service_fees', ServiceFeeController::class)->names('admin.service_fees');
         Route::get('/admin/services/create/offline', [AdminServiceController::class, 'createOffline'])->name('admin.services.create_offline');
         Route::post('/admin/services/offline', [AdminServiceController::class, 'storeOffline'])->name('admin.services.store_offline');
+        Route::post('/admin/services/{service}/verify-dp', [AdminServiceController::class, 'verifyPaymentAwal'])->name('admin.services.verify_dp');
+        Route::post('/admin/services/{service}/verify-pelunasan', [AdminServiceController::class, 'verifyPaymentAkhir'])->name('admin.services.verify_pelunasan');
+        Route::post('/admin/services/{service}/handover-offline', [AdminServiceController::class, 'handoverOffline'])->name('admin.services.handover_offline');
         Route::resource('/admin/services', AdminServiceController::class)->names('admin.services');
         Route::resource('/admin/warranties', WarrantyController::class)->names('admin.warranties');
         Route::get('/admin/warranty-claims', [\App\Http\Controllers\Admin\WarrantyClaimController::class, 'index'])->name('admin.warranty_claims.index');
@@ -50,7 +58,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/admin/reports/export', [ReportController::class, 'export'])->name('admin.reports.export');
         Route::get('/admin/reports/pdf', [ReportController::class, 'exportPdf'])->name('admin.reports.pdf');
     });
-
+ 
     // CUSTOMER ROUTES
     Route::prefix('customer')->name('customer.')->group(function () {
         Route::get('/services', [CustomerServiceController::class, 'index'])->name('services.index');
@@ -62,6 +70,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/services/warranty/{service}/claim', [CustomerServiceController::class, 'submitWarrantyClaim'])->name('services.warranty.claim');
         Route::get('/services/{service}', [CustomerServiceController::class, 'show'])->name('services.show');
         Route::post('/services/{service}/confirm', [CustomerServiceController::class, 'confirmEstimate'])->name('services.confirm');
+        Route::post('/services/{service}/upload-dp', [CustomerServiceController::class, 'uploadProofAwal'])->name('services.upload_dp');
+        Route::post('/services/{service}/select-pelunasan', [CustomerServiceController::class, 'selectFinalPayment'])->name('services.select_pelunasan');
         Route::post('/services/{service}/rate', [CustomerServiceController::class, 'rate'])->name('services.rate');
         Route::post('/services/{service}/receive', [CustomerServiceController::class, 'receiveUnit'])->name('services.receive_unit');
 

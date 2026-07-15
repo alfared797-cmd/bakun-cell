@@ -188,6 +188,53 @@
                                class="w-full bg-gray-50 border-gray-100 rounded-2xl px-6 py-4 focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all font-bold text-gray-700">
                     </div>
                 </div>
+                
+                <div class="border-t border-gray-50 my-6 pt-6">
+                    <h4 class="text-xs font-black text-[#14325a] uppercase tracking-widest mb-4 flex items-center">
+                        <i class="fa-solid fa-credit-card text-emerald-500 mr-2"></i> Rekening & Metode Pembayaran Toko
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div>
+                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">
+                                Bank BRI Norek
+                            </label>
+                            <input type="text" name="bank_bri_norek" value="{{ old('bank_bri_norek', $bankBriNorek) }}"
+                                   class="w-full bg-gray-50 border-gray-100 rounded-2xl px-6 py-4 focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all font-bold text-gray-700">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">
+                                Bank BCA Norek
+                            </label>
+                            <input type="text" name="bank_bca_norek" value="{{ old('bank_bca_norek', $bankBcaNorek) }}"
+                                   class="w-full bg-gray-50 border-gray-100 rounded-2xl px-6 py-4 focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all font-bold text-gray-700">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">
+                                E-Wallet Number (DANA, ShopeePay, OVO, GoPay)
+                            </label>
+                            <input type="text" name="wallet_number" value="{{ old('wallet_number', $walletNumber) }}"
+                                   class="w-full bg-gray-50 border-gray-100 rounded-2xl px-6 py-4 focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all font-bold text-gray-700">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">
+                                Nama Pemilik Rekening / Atas Nama
+                            </label>
+                            <input type="text" name="payment_owner_name" value="{{ old('payment_owner_name', $paymentOwnerName) }}"
+                                   class="w-full bg-gray-50 border-gray-100 rounded-2xl px-6 py-4 focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all font-bold text-gray-700">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div>
+                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">
+                                Persentase Down Payment (DP) (%) <span class="text-red-500 font-bold">*</span>
+                            </label>
+                            <input type="number" name="dp_percentage" value="{{ old('dp_percentage', $dpPercentage) }}" required min="0" max="100"
+                                   class="w-full bg-gray-50 border-gray-100 rounded-2xl px-6 py-4 focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all font-bold text-gray-700">
+                        </div>
+                    </div>
+                </div>
+
                 <div class="flex justify-end">
                     <button type="submit" class="bg-[#0f76cd] text-white py-4 px-8 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-[#0c62ab] hover:shadow-xl hover:shadow-blue-500/20 transition-all flex items-center justify-center">
                         <i class="fa-solid fa-floppy-disk mr-2"></i> Simpan Pengaturan Toko

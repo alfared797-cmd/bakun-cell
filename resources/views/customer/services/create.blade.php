@@ -90,7 +90,7 @@
                                         <i class="fa-solid fa-truck-pickup"></i>
                                     </div>
                                     <div>
-                                        <p class="font-black text-[#14325a] text-sm group-hover:text-cyan-600">Pickup Teknisi</p>
+                                        <p class="font-black text-[#14325a] text-sm group-hover:text-cyan-600">Pickup Kurir</p>
                                         <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Kami Jemput ke Lokasi</p>
                                     </div>
                                 </div>

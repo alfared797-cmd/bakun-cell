@@ -115,19 +115,100 @@ class ServiceController extends Controller
     public function confirmEstimate(Request $request, Service $service)
     {
         $this->authorizeCustomer($service);
-        $request->validate(['decision' => 'required|in:setuju,tolak']);
-
-        $updateData = [
-            'persetujuan_biaya' => $request->decision,
-        ];
+        $request->validate([
+            'decision' => 'required|in:setuju,tolak',
+            'pilihan_pembayaran_awal' => 'required_if:decision,setuju|in:dp,lunas',
+        ]);
 
         if ($request->decision === 'tolak') {
-            $updateData['status'] = 'batal';
+            $updateData = [
+                'persetujuan_biaya' => 'tolak',
+                'status' => 'batal',
+            ];
+            if ($service->is_indent && $service->status_indent === 'approved') {
+                $updateData['status_indent'] = 'rejected';
+            }
+            $service->update($updateData);
+            return back()->with('success', 'Perbaikan dibatalkan.');
+        }
+
+        $pilihan = $request->pilihan_pembayaran_awal;
+        $totalBiaya = floatval($service->total_biaya);
+        $nominalAwal = ($pilihan === 'dp') ? ($totalBiaya * 0.5) : $totalBiaya;
+
+        $updateData = [
+            'persetujuan_biaya' => 'setuju',
+            'pilihan_pembayaran_awal' => $pilihan,
+            'nominal_pembayaran_awal' => $nominalAwal,
+            'status_pembayaran_awal' => 'belum_dibayar',
+            'status' => 'menunggu_pembayaran_awal',
+        ];
+        if ($service->is_indent && $service->status_indent === 'approved') {
+            $updateData['status_indent'] = 'confirmed';
+        }
+        $service->update($updateData);
+
+        return back()->with('success', 'Biaya disetujui. Silakan lakukan pembayaran awal untuk melanjutkan.');
+    }
+
+    public function uploadProofAwal(Request $request, Service $service)
+    {
+        $this->authorizeCustomer($service);
+        $request->validate([
+            'bukti_pembayaran_awal' => 'required|image|max:2048',
+        ]);
+
+        if ($request->hasFile('bukti_pembayaran_awal')) {
+            $path = $request->file('bukti_pembayaran_awal')->store('proofs_pembayaran_awal', 'public');
+            
+            $service->update([
+                'bukti_pembayaran_awal' => $path,
+                'status_pembayaran_awal' => 'menunggu_verifikasi',
+                'status' => 'menunggu_verifikasi_awal',
+                'catatan_penolakan_awal' => null,
+            ]);
+
+            return back()->with('success', 'Bukti pembayaran awal berhasil diunggah. Menunggu verifikasi admin.');
+        }
+
+        return back()->with('error', 'Gagal mengunggah bukti pembayaran.');
+    }
+
+    public function selectFinalPayment(Request $request, Service $service)
+    {
+        $this->authorizeCustomer($service);
+        $request->validate([
+            'metode_pelunasan' => 'required|in:transfer,tunai_toko',
+            'bukti_pembayaran_akhir' => 'required_if:metode_pelunasan,transfer|image|max:2048',
+        ]);
+
+        $updateData = [
+            'metode_pelunasan' => $request->metode_pelunasan,
+            'status_sebelum_pelunasan' => in_array($service->status, ['batal', 'tidak_bisa_diperbaiki', 'dikembalikan']) ? $service->status : null,
+        ];
+
+        if ($request->metode_pelunasan === 'transfer') {
+            if ($request->hasFile('bukti_pembayaran_akhir')) {
+                $path = $request->file('bukti_pembayaran_akhir')->store('proofs_pembayaran_akhir', 'public');
+                $updateData['bukti_pembayaran_akhir'] = $path;
+                $updateData['status_pembayaran_akhir'] = 'menunggu_verifikasi';
+                $updateData['status'] = 'pelunasan';
+                $updateData['catatan_penolakan_akhir'] = null;
+            } else {
+                return back()->with('error', 'Bukti pelunasan wajib diunggah untuk metode transfer.');
+            }
+        } else {
+            $updateData['status_pembayaran_akhir'] = 'belum_dibayar';
+            $updateData['bukti_pembayaran_akhir'] = null;
+            $updateData['status'] = 'pelunasan';
         }
 
         $service->update($updateData);
 
-        $msg = $request->decision === 'setuju' ? 'Biaya disetujui. Teknisi akan segera melanjutkan perbaikan.' : 'Perbaikan dibatalkan.';
+        $msg = $request->metode_pelunasan === 'transfer' 
+            ? 'Bukti pelunasan berhasil diunggah. Menunggu verifikasi admin.' 
+            : 'Pilihan metode pembayaran di toko disimpan. Silakan datang ke toko untuk mengambil unit.';
+            
         return back()->with('success', $msg);
     }
 
@@ -211,7 +292,7 @@ class ServiceController extends Controller
 
         if ($service->metode_pengiriman === 'pickup' && $service->status === 'kurir_mengembalikan') {
             $service->update([
-                'status' => 'pelanggan_menerima',
+                'status' => 'selesai',
             ]);
             return back()->with('success', 'Konfirmasi penerimaan unit berhasil! Terima kasih.');
         }

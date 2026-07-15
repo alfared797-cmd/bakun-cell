@@ -11,6 +11,9 @@ class SparepartController extends Controller
 {
     public function index(Request $request)
     {
+        // Auto-process expired indents
+        \App\Models\Service::processExpiredIndents();
+
         $search = $request->query('search');
         $sort = $request->query('sort', 'terbaru');
         $kritis = $request->query('kritis');
@@ -40,8 +43,19 @@ class SparepartController extends Controller
         $stokMenipis = Sparepart::where('stok', '<', 5)->count();
         $stokAman = Sparepart::where('stok', '>=', 5)->count();
 
+        $indentRequests = \App\Models\Service::where('status_indent', 'requested')
+            ->with(['customer', 'teknisi'])
+            ->latest()
+            ->get();
+
+        $activeIndents = \App\Models\Service::where('is_indent', true)
+            ->where('status_indent', 'confirmed')
+            ->with(['customer', 'teknisi'])
+            ->latest()
+            ->get();
+
         return view('admin.spareparts.index', compact(
-            'spareparts', 'totalSpareparts', 'stokMenipis', 'stokAman', 'search', 'sort', 'kritis'
+            'spareparts', 'totalSpareparts', 'stokMenipis', 'stokAman', 'search', 'sort', 'kritis', 'indentRequests', 'activeIndents'
         ));
     }
 
@@ -108,5 +122,23 @@ class SparepartController extends Controller
     {
         $sparepart->delete();
         return back()->with('success', 'Sparepart berhasil dihapus.');
+    }
+
+    public function approveIndent(Request $request, \App\Models\Service $service)
+    {
+        $request->validate([
+            'harga_sparepart_indent' => 'required|numeric|min:0',
+            'estimasi_hari_indent' => 'required|integer|min:1',
+        ]);
+
+        $service->update([
+            'harga_sparepart_indent' => $request->harga_sparepart_indent,
+            'estimasi_hari_indent' => $request->estimasi_hari_indent,
+            'status_indent' => 'approved',
+            'status' => 'menunggu_persetujuan_pelanggan',
+            'persetujuan_biaya' => 'pending',
+        ]);
+
+        return back()->with('success', 'Rincian indent sparepart berhasil dikirim ke pelanggan.');
     }
 }

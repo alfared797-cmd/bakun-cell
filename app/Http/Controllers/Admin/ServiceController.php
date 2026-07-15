@@ -54,7 +54,7 @@ class ServiceController extends Controller
 
     public function show(Service $service)
     {
-        $service->load(['customer', 'teknisi', 'details', 'warranty']);
+        $service->load(['customer', 'teknisi', 'kurir', 'details', 'warranty']);
         $teknisis = \App\Models\User::where('role', 'teknisi')
             ->withCount(['services as active_tasks_count' => function ($query) {
                 $query->whereIn('status', ['penugasan', 'pemeriksaan', 'perbaikan', 'sparepart', 'claim garansi', 'menunggu_persetujuan_pelanggan', 'pelanggan_menyetujui']);
@@ -65,8 +65,9 @@ class ServiceController extends Controller
             ->get();
         $warranties = \App\Models\Warranty::all();
         $spareparts = \App\Models\Sparepart::all(); // Assuming there is a Sparepart model
+        $kurirs = \App\Models\User::where('role', 'kurir')->get();
 
-        return view('admin.services.show', compact('service', 'teknisis', 'warranties', 'spareparts'));
+        return view('admin.services.show', compact('service', 'teknisis', 'warranties', 'spareparts', 'kurirs'));
     }
 
     public function edit(Service $service)
@@ -79,6 +80,7 @@ class ServiceController extends Controller
         $validated = $request->validate([
             'status' => 'nullable|string',
             'teknisi_id' => 'nullable|exists:users,id',
+            'kurir_id' => 'nullable|exists:users,id',
             'biaya_jasa' => 'nullable|numeric',
             'warranty_id' => 'nullable|exists:warranties,id',
             'tanggal_selesai' => 'nullable|date',
@@ -86,6 +88,21 @@ class ServiceController extends Controller
             'kategori_kerusakan' => 'nullable|string',
             'keterangan_batal' => 'nullable|string|max:255',
         ]);
+
+        if (isset($validated['kurir_id']) && $validated['kurir_id'] && $service->kurir_id != $validated['kurir_id']) {
+            if ($service->status === 'pending') {
+                $validated['status'] = 'kurir_mengambil';
+            } elseif ($service->status === 'selesai') {
+                // Admin menugaskan kurir untuk mengembalikan unit yang sudah selesai
+                $validated['status'] = 'kurir_mengembalikan';
+            }
+        }
+
+        if (isset($validated['teknisi_id']) && $validated['teknisi_id'] && $service->teknisi_id != $validated['teknisi_id']) {
+            if ($service->status === 'unit_sampai_toko') {
+                $validated['status'] = 'penugasan';
+            }
+        }
 
         if (isset($validated['status']) && $validated['status'] == 'selesai') {
             if (!$service->tanggal_selesai) {
@@ -183,5 +200,77 @@ class ServiceController extends Controller
         \App\Models\Service::recalculateQueue($request->teknisi_id);
 
         return redirect()->route('admin.services.index')->with('success', 'Servis offline berhasil ditambahkan!');
+    }
+
+    public function verifyPaymentAwal(Request $request, Service $service)
+    {
+        $request->validate([
+            'action' => 'required|in:setuju,tolak',
+            'catatan_penolakan_awal' => 'required_if:action,tolak|nullable|string|max:255',
+        ]);
+
+        if ($request->action === 'setuju') {
+            $service->update([
+                'status_pembayaran_awal' => 'lunas',
+                'dp_dibayar' => $service->nominal_pembayaran_awal,
+                'status' => 'pelanggan_menyetujui',
+                'catatan_penolakan_awal' => null,
+            ]);
+            
+            // Recalculate technician queue since status is now 'pelanggan_menyetujui'
+            if ($service->teknisi_id) {
+                Service::recalculateQueue($service->teknisi_id);
+            }
+
+            return back()->with('success', 'Pembayaran awal berhasil diverifikasi dan disetujui.');
+        } else {
+            $service->update([
+                'status_pembayaran_awal' => 'ditolak',
+                'catatan_penolakan_awal' => $request->catatan_penolakan_awal,
+                'status' => 'menunggu_pembayaran_awal',
+            ]);
+
+            return back()->with('success', 'Pembayaran awal ditolak. Notifikasi telah dikirim ke pelanggan.');
+        }
+    }
+
+    public function verifyPaymentAkhir(Request $request, Service $service)
+    {
+        $request->validate([
+            'action' => 'required|in:setuju,tolak',
+            'catatan_penolakan_akhir' => 'required_if:action,tolak|nullable|string|max:255',
+        ]);
+
+        if ($request->action === 'setuju') {
+            $nextStatus = ($service->metode_pengiriman === 'pickup') ? 'kurir_mengembalikan' : 'selesai';
+            
+            $service->update([
+                'status_pembayaran_akhir' => 'lunas',
+                'status' => $nextStatus,
+                'catatan_penolakan_akhir' => null,
+            ]);
+
+            return back()->with('success', 'Pembayaran pelunasan berhasil diverifikasi. Status unit: ' . $service->status_label);
+        } else {
+            $nextStatus = $service->status_sebelum_pelunasan ?: 'selesai';
+            $service->update([
+                'status_pembayaran_akhir' => 'ditolak',
+                'catatan_penolakan_akhir' => $request->catatan_penolakan_akhir,
+                'status' => $nextStatus,
+            ]);
+
+            return back()->with('success', 'Pembayaran pelunasan ditolak. Notifikasi telah dikirim ke pelanggan.');
+        }
+    }
+
+    public function handoverOffline(Request $request, Service $service)
+    {
+        $service->update([
+            'metode_pelunasan' => 'tunai_toko',
+            'status_pembayaran_akhir' => 'lunas',
+            'status' => 'selesai',
+        ]);
+
+        return back()->with('success', 'Serah terima unit selesai. Transaksi ditutup secara tunai di toko.');
     }
 }

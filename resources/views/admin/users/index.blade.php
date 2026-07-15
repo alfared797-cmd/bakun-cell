@@ -6,7 +6,7 @@
     </div>
 
     <!-- Stats row -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-5 mb-8">
         <!-- Card 1 -->
         <div class="bg-white rounded-[20px] p-6 border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] relative overflow-hidden group hover:shadow-[0_8px_25px_-5px_rgba(15,118,205,0.15)] transition-all duration-300">
             <div class="flex justify-between items-start mb-5 relative z-10">
@@ -49,6 +49,20 @@
             </div>
         </div>
 
+        <!-- Card 3b: Total Kurir -->
+        <div class="bg-white rounded-[20px] p-6 border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] relative overflow-hidden group hover:shadow-[0_8px_25px_-5px_rgba(234,88,12,0.15)] transition-all duration-300">
+            <div class="flex justify-between items-start mb-5 relative z-10">
+                <div class="w-10 h-10 bg-orange-50 text-orange-500 rounded-xl flex items-center justify-center text-lg shadow-sm border border-orange-100/50">
+                    <i class="fa-solid fa-truck"></i>
+                </div>
+                <span class="px-3.5 py-1 bg-orange-50 text-orange-600 text-[11px] font-bold rounded-full border border-orange-100/80">Kurir</span>
+            </div>
+            <div class="relative z-10">
+                <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-1 font-sans">Total Kurir</p>
+                <h3 class="text-3xl font-extrabold text-[#14325a] leading-none">{{ $totalKurir }}</h3>
+            </div>
+        </div>
+
         <!-- Card 4 -->
         <div class="bg-white rounded-[20px] p-6 border border-gray-100 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] relative overflow-hidden group hover:shadow-[0_8px_25px_-5px_rgba(168,85,247,0.15)] transition-all duration-300">
             <div class="flex justify-between items-start mb-5 relative z-10">
@@ -78,6 +92,10 @@
                 <a href="?role=teknisi&search={{ request('search') }}" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center {{ request('role') == 'teknisi' ? 'bg-[#0f76cd] text-white shadow-md shadow-blue-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">
                     <i class="fa-solid fa-user-gear mr-2 text-[11px] {{ request('role') == 'teknisi' ? 'text-white' : 'text-gray-400' }}"></i> Teknisi
                 </a>
+
+                <a href="?role=kurir&search={{ request('search') }}" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center {{ request('role') == 'kurir' ? 'bg-orange-500 text-white shadow-md shadow-orange-500/30' : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200' }}">
+                    <i class="fa-solid fa-truck mr-2 text-[11px] {{ request('role') == 'kurir' ? 'text-white' : 'text-gray-400' }}"></i> Kurir
+                </a>
             </div>
 
             <!-- Search Form -->
@@ -94,6 +112,12 @@
         <div>
             <a href="{{ route('admin.users.teknisi.create') }}" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center bg-[#0f76cd] text-white shadow-md shadow-blue-500/30 hover:bg-[#0d65b0]">
                 <i class="fa-solid fa-plus mr-2 text-[11px]"></i> Tambah Teknisi
+            </a>
+        </div>
+        @elseif(request('role') == 'kurir')
+        <div>
+            <a href="{{ route('admin.users.kurir.create') }}" class="px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all flex items-center bg-orange-500 text-white shadow-md shadow-orange-500/30 hover:bg-orange-600">
+                <i class="fa-solid fa-plus mr-2 text-[11px]"></i> Tambah Kurir
             </a>
         </div>
         @endif
@@ -147,6 +171,10 @@
                                 <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-[12px] font-bold bg-[#eff4f8] text-[#0f76cd] border border-blue-100">
                                     <i class="fa-solid fa-user mr-2 text-[#0f76cd]/70 text-[10px]"></i> Pelanggan
                                 </span>
+                            @elseif($user->role == 'kurir')
+                                <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-[12px] font-bold bg-orange-50 text-orange-600 border border-orange-100">
+                                    <i class="fa-solid fa-truck mr-2 text-orange-500/70 text-[10px]"></i> Kurir
+                                </span>
                             @else
                                 <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-[12px] font-bold bg-green-50 text-green-600 border border-green-100">
                                     <i class="fa-solid fa-user-gear mr-2 text-green-500/70 text-[10px]"></i> Teknisi
@@ -158,6 +186,10 @@
                             <div class="flex items-center space-x-2">
                                 @if($user->role == 'teknisi')
                                     <a href="{{ route('admin.users.teknisi.edit', $user->id) }}" class="text-blue-500 hover:text-white bg-blue-50 hover:bg-blue-500 px-4 py-2 rounded-lg text-[12px] font-bold border border-blue-100/80 inline-flex items-center transition-colors shadow-sm">
+                                        <i class="fa-regular fa-pen-to-square mr-1.5"></i> Edit
+                                    </a>
+                                @elseif($user->role == 'kurir')
+                                    <a href="{{ route('admin.users.kurir.edit', $user->id) }}" class="text-orange-500 hover:text-white bg-orange-50 hover:bg-orange-500 px-4 py-2 rounded-lg text-[12px] font-bold border border-orange-100/80 inline-flex items-center transition-colors shadow-sm">
                                         <i class="fa-regular fa-pen-to-square mr-1.5"></i> Edit
                                     </a>
                                 @endif

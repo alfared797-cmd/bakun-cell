@@ -33,8 +33,8 @@ class TechnicianApiController extends Controller
             return response()->json(['message' => 'Email atau password salah.'], 401);
         }
 
-        if ($user->role !== 'teknisi') {
-            return response()->json(['message' => 'Akses ditolak. Anda bukan teknisi.'], 403);
+        if (!in_array($user->role, ['teknisi', 'kurir'])) {
+            return response()->json(['message' => 'Akses ditolak. Anda bukan teknisi atau kurir.'], 403);
         }
 
         $token = $user->createToken($request->device_name)->plainTextToken;
@@ -45,21 +45,34 @@ class TechnicianApiController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'phone' => $user->phone
+                'phone' => $user->phone,
+                'role' => $user->role
             ]
         ]);
     }
 
     /**
-     * Daftar Tugas Teknisi
+     * Daftar Tugas Teknisi / Kurir
      */
     public function tasks(Request $request)
     {
-        $tasks = Service::where('teknisi_id', $request->user()->id)
-            ->whereIn('status', ['pending', 'penugasan', 'pemeriksaan', 'perbaikan', 'sparepart', 'claim garansi', 'menunggu_persetujuan_pelanggan', 'pelanggan_menyetujui'])
-            ->with(['customer', 'details.sparepart', 'serviceFee', 'warranty'])
-            ->latest()
-            ->get();
+        // Auto-process expired indents
+        \App\Models\Service::processExpiredIndents();
+
+        $user = $request->user();
+        if ($user->role === 'kurir') {
+            $tasks = Service::where('kurir_id', $user->id)
+                ->whereIn('status', ['kurir_mengambil', 'kurir_membawa', 'kurir_mengembalikan'])
+                ->with(['customer', 'details.sparepart', 'serviceFee', 'warranty', 'kurir'])
+                ->latest()
+                ->get();
+        } else {
+            $tasks = Service::where('teknisi_id', $user->id)
+                ->whereIn('status', ['pending', 'penugasan', 'pemeriksaan', 'perbaikan', 'sparepart', 'claim garansi', 'menunggu_persetujuan_pelanggan', 'pelanggan_menyetujui'])
+                ->with(['customer', 'details.sparepart', 'serviceFee', 'warranty', 'kurir'])
+                ->latest()
+                ->get();
+        }
 
         return response()->json($tasks);
     }
@@ -69,17 +82,27 @@ class TechnicianApiController extends Controller
      */
     public function taskDetail(Service $service)
     {
-        // Ensure this task belongs to the technician
-        if ($service->teknisi_id !== auth()->id()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        // Auto-process expired indents
+        \App\Models\Service::processExpiredIndents();
+
+        $user = auth()->user();
+        if ($user->role === 'kurir') {
+            if ($service->kurir_id !== $user->id) {
+                return response()->json(['message' => 'Unauthorized'], 403);
+            }
+        } else {
+            // Ensure this task belongs to the technician
+            if ($service->teknisi_id !== $user->id) {
+                return response()->json(['message' => 'Unauthorized'], 403);
+            }
+
+            // Automatic status update to 'pemeriksaan' if it's currently 'penugasan'
+            if ($service->status === 'penugasan') {
+                $service->update(['status' => 'pemeriksaan']);
+            }
         }
 
-        // Automatic status update to 'pemeriksaan' if it's currently 'penugasan'
-        if ($service->status === 'penugasan') {
-            $service->update(['status' => 'pemeriksaan']);
-        }
-
-        return response()->json($service->load(['customer', 'details.sparepart', 'serviceFees', 'warranty'])); 
+        return response()->json($service->load(['customer', 'details.sparepart', 'serviceFees', 'warranty', 'kurir'])); 
     }
 
     /**
@@ -99,7 +122,32 @@ class TechnicianApiController extends Controller
      */
     public function updateStatus(Request $request, Service $service)
     {
-        if ($service->teknisi_id !== auth()->id()) {
+        $user = auth()->user();
+        if ($user->role === 'kurir') {
+            if ($service->kurir_id !== $user->id) {
+                return response()->json(['message' => 'Unauthorized'], 403);
+            }
+
+            $request->validate([
+                'status' => 'required|in:kurir_membawa,unit_sampai_toko,kurir_mengembalikan,pelanggan_menerima',
+            ]);
+
+            $statusToSave = $request->status;
+            if ($statusToSave === 'pelanggan_menerima') {
+                $statusToSave = 'selesai';
+            }
+
+            $service->update([
+                'status' => $statusToSave,
+            ]);
+
+            return response()->json([
+                'message' => 'Status berhasil diperbarui',
+                'service' => $service->load(['customer', 'details.sparepart', 'serviceFees', 'warranty', 'kurir'])
+            ]);
+        }
+
+        if ($service->teknisi_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -115,22 +163,68 @@ class TechnicianApiController extends Controller
             'spareparts' => 'nullable|array',
             'spareparts.*.id' => 'required_with:spareparts|exists:spareparts,id',
             'spareparts.*.qty' => 'required_with:spareparts|integer|min:1',
+            'estimasi_waktu' => 'nullable|integer',
+            'is_indent' => 'nullable|boolean',
+            'nama_sparepart_indent' => 'nullable|string',
         ]);
 
         $biayaJasa = 0;
-        $estimasiWaktu = 0;
+        $estimasiWaktu = $request->input('estimasi_waktu') !== null ? intval($request->input('estimasi_waktu')) : 0;
+
         if ($request->has('service_fee_ids')) {
             $service->serviceFees()->sync($request->service_fee_ids);
             $fees = ServiceFee::whereIn('id', $request->service_fee_ids)->get();
             $biayaJasa = $fees->sum('harga');
-            $estimasiWaktu = $fees->sum('estimasi_waktu');
+            if ($estimasiWaktu === 0) {
+                $estimasiWaktu = $fees->sum('estimasi_waktu');
+            }
         } else {
-            // Calculate from existing if not provided
             $biayaJasa = $service->serviceFees()->sum('harga');
-            $estimasiWaktu = $service->serviceFees()->sum('estimasi_waktu');
+            if ($estimasiWaktu === 0) {
+                $estimasiWaktu = $service->serviceFees()->sum('estimasi_waktu');
+            }
+        }
+        
+        $kategoriKerusakan = $request->kategori_kerusakan ?? $service->kategori_kerusakan;
+        if ($kategoriKerusakan) {
+            $kategori = strtolower(trim($kategoriKerusakan));
+            if (str_contains($kategori, 'ringan')) {
+                $biayaJasa = 30000;
+            } elseif (str_contains($kategori, 'sedang')) {
+                $biayaJasa = 40000;
+            } elseif (str_contains($kategori, 'berat')) {
+                $biayaJasa = 50000;
+            } elseif (str_contains($kategori, 'garansi')) {
+                $biayaJasa = 50000;
+            }
+        }
+
+        if ($biayaJasa === 0) {
+            $biayaJasa = floatval($service->biaya_jasa ?? 0);
+        }
+        if ($estimasiWaktu === 0) {
+            $estimasiWaktu = intval($service->estimasi_waktu ?? 0);
+        }
+
+        $isIndent = $request->has('is_indent') ? (bool) $request->is_indent : $service->is_indent;
+        $namaSparepartIndent = $request->nama_sparepart_indent ?? $service->nama_sparepart_indent;
+        $statusIndent = $service->status_indent;
+        $estimasiHariIndent = $service->estimasi_hari_indent;
+        $hargaSparepartIndent = $service->harga_sparepart_indent;
+
+        if ($isIndent && $service->status_indent === 'none') {
+            $statusIndent = 'requested';
+        } elseif (!$isIndent) {
+            $statusIndent = 'none';
+            $namaSparepartIndent = null;
+            $estimasiHariIndent = null;
+            $hargaSparepartIndent = null;
         }
 
         $totalBiaya = $biayaJasa + floatval($service->biaya_antar_jemput ?? 0);
+        if ($isIndent && $hargaSparepartIndent) {
+            $totalBiaya += floatval($hargaSparepartIndent);
+        }
 
         // Process spareparts
         if ($request->has('spareparts')) {
@@ -204,6 +298,11 @@ class TechnicianApiController extends Controller
             'kategori_kerusakan' => $request->has('kategori_kerusakan') ? $request->kategori_kerusakan : $service->kategori_kerusakan,
             'keterangan_batal' => $request->has('keterangan_batal') ? $request->keterangan_batal : $service->keterangan_batal,
             'is_one_stop' => $request->has('is_one_stop') ? $request->is_one_stop : $service->is_one_stop,
+            'is_indent' => $isIndent,
+            'nama_sparepart_indent' => $namaSparepartIndent,
+            'estimasi_hari_indent' => $estimasiHariIndent,
+            'harga_sparepart_indent' => $hargaSparepartIndent,
+            'status_indent' => $statusIndent,
             'biaya_jasa' => $biayaJasa,
             'total_biaya' => $totalBiaya,
             'estimasi_waktu' => $estimasiWaktu,
@@ -256,12 +355,22 @@ class TechnicianApiController extends Controller
      */
     public function history(Request $request)
     {
-        $history = Service::where('teknisi_id', $request->user()->id)
-            ->whereIn('status', ['selesai', 'batal', 'tidak_bisa_diperbaiki', 'dikembalikan', 'pelanggan_menerima'])
-            ->with(['customer', 'details.sparepart', 'serviceFee', 'warranty'])
-            ->latest()
-            ->limit(50)
-            ->get();
+        $user = $request->user();
+        if ($user->role === 'kurir') {
+            $history = Service::where('kurir_id', $user->id)
+                ->whereNotIn('status', ['kurir_mengambil', 'kurir_membawa', 'kurir_mengembalikan'])
+                ->with(['customer', 'details.sparepart', 'serviceFee', 'warranty', 'kurir'])
+                ->latest()
+                ->limit(50)
+                ->get();
+        } else {
+            $history = Service::where('teknisi_id', $user->id)
+                ->whereIn('status', ['selesai', 'batal', 'tidak_bisa_diperbaiki', 'dikembalikan', 'pelanggan_menerima'])
+                ->with(['customer', 'details.sparepart', 'serviceFee', 'warranty', 'kurir'])
+                ->latest()
+                ->limit(50)
+                ->get();
+        }
 
         return response()->json($history);
     }
